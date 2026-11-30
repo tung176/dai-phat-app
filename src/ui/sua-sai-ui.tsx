@@ -1,8 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import type { DichVu } from '../core/bang-gia.ts'
+import { ghepMoTa, moTaTheoDong } from '../core/dong-nhan-do.ts'
 import type { CaiDatPhieu, CongTacChucNang, NhatKyPhieu } from '../core/nhat-ky-phieu.ts'
 import type { DichVuSuaSai, XemLaiTuan } from '../core/sua-sai-service.ts'
+import type { ChiTietTien } from '../core/tinh-tien.ts'
 import { LoiNghiepVu, type Phieu, type PhuongThuc } from '../core/types.ts'
-import { docNgay, hienNgay, homNayIso } from './dinh-dang.ts'
+import { BangDongTien, ChonDichVuNhan } from './chon-dich-vu.tsx'
+import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
+import { dongNhanTuMoTa, formTienTuPhieu, sangDichVuNhan, tinhFormTien, type DongNhan, type FormTien } from './form-tien.ts'
 import './sua-sai.css'
 
 function thongBaoLoi(e: unknown): string {
@@ -64,6 +69,7 @@ const TEN_VIEC: Array<[ViecSua, string, keyof CongTacChucNang]> = [
 /** Bảng thao tác sửa sai của một phiếu. Mọi thao tác đều hỏi lý do. */
 export function BangSuaSai(props: {
   phieu: Phieu
+  bangGia: DichVu[]
   suaSai: DichVuSuaSai
   congTac: CongTacChucNang
   chay: (viec: () => Promise<unknown>) => Promise<boolean>
@@ -71,9 +77,10 @@ export function BangSuaSai(props: {
   const { phieu: p, suaSai: dv } = props
   const [mo, setMo] = useState(false)
   const [viec, setViec] = useState<ViecSua>('sua')
-  const [moTa, setMoTa] = useState(p.moTa)
+  // Chỉ gửi dịch vụ khi người dùng đã đụng vào: sửa ngày hay ghi chú thì phiếu cũ không phải chọn lại.
+  const [dvNhan, setDvNhan] = useState<DongNhan[]>()
+  const [formTien, setFormTien] = useState<FormTien>()
   const [ghiChu, setGhiChu] = useState(p.ghiChu ?? '')
-  const [tien, setTien] = useState(p.tongTien === undefined ? '' : String(p.tongTien))
   const [pt, setPt] = useState<PhuongThuc>(p.phuongThuc ?? 'tien-mat')
   const [ngayNhan, setNgayNhan] = useState(hienNgay(p.ngayNhan))
   const [ngayTra, setNgayTra] = useState(hienNgay(p.ngayTra))
@@ -85,9 +92,9 @@ export function BangSuaSai(props: {
   const viecDangChon = choPhep.some(([v]) => v === viec) ? viec : choPhep[0]![0]
 
   function lamMoi() {
-    setMoTa(p.moTa)
+    setDvNhan(undefined)
+    setFormTien(undefined)
     setGhiChu(p.ghiChu ?? '')
-    setTien(p.tongTien === undefined ? '' : String(p.tongTien))
     setNgayNhan(hienNgay(p.ngayNhan))
     setNgayTra(hienNgay(p.ngayTra))
     setLoiForm('')
@@ -99,9 +106,30 @@ export function BangSuaSai(props: {
     return iso
   }
 
+  /** Phần dịch vụ đã đổi; trả undefined (kèm lời báo lỗi) khi chưa hợp lệ. */
+  function dichVuDaDoi(): { moTa?: string; chiTietTien?: ChiTietTien } | undefined {
+    try {
+      if (p.tongTien === undefined) {
+        if (!dvNhan) return {}
+        const moTa = ghepMoTa(sangDichVuNhan(dvNhan))
+        return moTa === p.moTa ? {} : { moTa }
+      }
+      if (!formTien) return {}
+      const kq = tinhFormTien(formTien)
+      if (!kq.chiTiet) {
+        setLoiForm(kq.loi)
+        return undefined
+      }
+      const moTa = moTaTheoDong(p.moTa, props.bangGia, kq.chiTiet.dong)
+      return { chiTietTien: kq.chiTiet, ...(moTa !== p.moTa ? { moTa } : {}) }
+    } catch (e) {
+      setLoiForm(thongBaoLoi(e))
+      return undefined
+    }
+  }
+
   async function xacNhan(lyDo: string): Promise<boolean> {
     setLoiForm('')
-    const soTien = tien.trim() === '' ? undefined : Number(tien)
     if (viecDangChon === 'huy') return props.chay(() => dv.huy(p.id, lyDo))
     if (viecDangChon === 'xoa-mem') return props.chay(() => dv.xoaMem(p.id, lyDo))
     if (viecDangChon === 'sua') {
@@ -112,13 +140,14 @@ export function BangSuaSai(props: {
         tra = ngayHoacLoi(ngayTra, 'Ngày trả')
         if (!tra) return false
       }
+      const doi = dichVuDaDoi()
+      if (!doi) return false
       return props.chay(() =>
         dv.sua(
           p.id,
           {
-            ...(moTa !== p.moTa ? { moTa } : {}),
+            ...doi,
             ...(ghiChu !== (p.ghiChu ?? '') ? { ghiChu } : {}),
-            ...(soTien !== undefined && soTien !== p.tongTien ? { tongTien: soTien } : {}),
             ...(p.trangThai === 'da-tra' && pt !== p.phuongThuc ? { phuongThuc: pt } : {}),
             ...(nhan !== p.ngayNhan ? { ngayNhan: nhan } : {}),
             ...(tra !== undefined && tra !== p.ngayTra ? { ngayTra: tra } : {}),
@@ -148,14 +177,15 @@ export function BangSuaSai(props: {
     }
     const nhan = ngayHoacLoi(ngayNhan, 'Ngày nhận')
     if (!nhan) return false
+    const doi = dichVuDaDoi()
+    if (!doi) return false
     return props.chay(() =>
       dv.thayThe(
         p.id,
         {
-          moTa,
+          ...doi,
           ghiChu,
           ngayNhan: nhan,
-          ...(soTien !== undefined ? { tongTien: soTien } : {}),
         },
         lyDo,
       ),
@@ -163,6 +193,8 @@ export function BangSuaSai(props: {
   }
 
   const hienTruongSuaHoacThay = viecDangChon === 'sua' || viecDangChon === 'thay-the'
+  const tinh = formTien ? tinhFormTien(formTien) : undefined
+  const tongMoi = tinh?.chiTiet ? tinh.tong : undefined
   const hienNgayTra = p.trangThai === 'da-tra' && (viecDangChon === 'sua' || viecDangChon === 'lui-ngay')
 
   return (
@@ -191,20 +223,48 @@ export function BangSuaSai(props: {
           </nav>
           {hienTruongSuaHoacThay && (
             <>
-              <label>
-                Mô tả đồ
-                <input value={moTa} onChange={(e) => setMoTa(e.target.value)} />
-              </label>
+              <p className="mo-ta-cu">Mô tả hiện tại: {p.moTa}</p>
+              {p.tongTien === undefined ? (
+                <ChonDichVuNhan
+                  bangGia={props.bangGia}
+                  dong={dvNhan ?? dongNhanTuMoTa(p.moTa, props.bangGia)}
+                  onDoi={(d) => {
+                    setDvNhan(d)
+                    setLoiForm('')
+                  }}
+                />
+              ) : formTien ? (
+                <>
+                  <BangDongTien
+                    bangGia={props.bangGia}
+                    form={formTien}
+                    onDoi={(moi) => {
+                      setFormTien(moi)
+                      setLoiForm('')
+                    }}
+                  />
+                  {tongMoi !== undefined && tongMoi !== p.tongTien && (
+                    <p className="loi">
+                      Tổng tiền đổi từ {hienTien(p.tongTien)} thành {hienTien(tongMoi)}
+                    </p>
+                  )}
+                  <button type="button" className="phu-nut" onClick={() => setFormTien(undefined)}>
+                    Giữ dịch vụ và tiền như cũ
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="phu-nut"
+                  onClick={() => setFormTien(formTienTuPhieu(p, props.bangGia))}
+                >
+                  Sửa dịch vụ và tiền ({hienTien(p.tongTien)})
+                </button>
+              )}
               <label>
                 Ghi chú
                 <input value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} />
               </label>
-              {(p.tongTien !== undefined || viecDangChon === 'sua') && (
-                <label>
-                  Tổng tiền (đồng)
-                  <input value={tien} onChange={(e) => setTien(e.target.value)} inputMode="numeric" />
-                </label>
-              )}
               {viecDangChon === 'sua' && p.trangThai === 'da-tra' && (
                 <label>
                   Phương thức

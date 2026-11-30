@@ -19,7 +19,7 @@ export interface HanhDongPhieu {
   congTac: CongTacChucNang
   bangGia: DichVu[]
   chay: (viec: () => Promise<unknown>) => Promise<boolean>
-  onChot: (id: string, tien: number, chiTiet?: ChiTietTien) => Promise<boolean>
+  onChot: (id: string, tien: number, chiTiet: ChiTietTien, moTa?: string) => Promise<boolean>
   onTra: (id: string, ngay: string, pt: PhuongThuc) => Promise<boolean>
   onDong: (id: string, lyDo: string) => Promise<boolean>
 }
@@ -80,12 +80,12 @@ export function DongPhieu(props: {
         )}
       </div>
       <div className="thao-tac">
-        <BangSuaSai phieu={p} suaSai={h.suaSai} congTac={h.congTac} chay={h.chay} />
+        <BangSuaSai phieu={p} bangGia={h.bangGia} suaSai={h.suaSai} congTac={h.congTac} chay={h.chay} />
         {p.nhan === 'Chưa tính tiền' && (
           <FormChotTien
-            tenKhach={p.khach.ten}
+            phieu={p}
             bangGia={h.bangGia}
-            onChot={(tien, chiTiet) => h.onChot(p.id, tien, chiTiet)}
+            onChot={(tien, chiTiet, moTa) => h.onChot(p.id, tien, chiTiet, moTa)}
           />
         )}
         {p.nhan === 'Chờ trả khách' && (

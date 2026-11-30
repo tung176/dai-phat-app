@@ -39,14 +39,14 @@ export function OChinhNguong() {
       return
     }
     setLoi('')
-    setThongBao(`Đã lưu: lệch trên ${hienTien(n)} thì form chốt tiền bắt chọn số đúng.`)
+    setThongBao(`Đã lưu ngưỡng ${hienTien(n)}.`)
   }
 
   return (
     <form className="nls-nguong" onSubmit={luu} aria-label="Ngưỡng chênh lệch">
       <h3>Ngưỡng chênh lệch tiền và kg</h3>
       <p className="phu">
-        Khi tiền tính từ kg và đơn giá khác tiền ghi trong sổ quá ngưỡng này, form chốt tiền sẽ bắt chọn số đúng.
+        Thành tiền của một dòng khác giá bảng quá ngưỡng này thì dòng đó hiện giá theo bảng.
         Hiện tại: {hienTien(nguong)}.
       </p>
       <label>

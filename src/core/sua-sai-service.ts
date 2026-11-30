@@ -17,6 +17,7 @@ import {
   type ThoiDiem,
 } from './nhat-ky-phieu.ts'
 import { ngayHopLe, type DichVuPhieu } from './phieu-service.ts'
+import { tinhChiTiet, type ChiTietTien } from './tinh-tien.ts'
 import { LoiNghiepVu, type BanGhiPhieu, type NgayIso, type Phieu, type PhuongThuc } from './types.ts'
 
 export interface DauVaoSua {
@@ -25,6 +26,8 @@ export interface DauVaoSua {
   ghiChu?: string
   /** Sửa tổng tiền: bỏ dòng dịch vụ đã chốt (số mới là số cuối cùng). */
   tongTien?: number
+  /** Sửa dòng dịch vụ của phiếu đã có tiền: tổng tiền tính lại từ các dòng, thay cho tongTien. */
+  chiTietTien?: ChiTietTien
   /** Chỉ phiếu đã trả. */
   phuongThuc?: PhuongThuc
   /** Chỉ dời về sau hoặc giữ nguyên; muốn lùi về trước dùng luiNgay. */
@@ -46,6 +49,7 @@ export interface DauVaoThayThe {
   moTa?: string
   ghiChu?: string
   tongTien?: number
+  chiTietTien?: ChiTietTien
 }
 
 export interface MucXemLai {
@@ -125,6 +129,13 @@ function soSanhBanGhi(truoc: BanGhiPhieu, sau: BanGhiPhieu): DongThayDoi[] {
 
 function loi(ma: LoiNghiepVu['ma'], thongBao: string): never {
   throw new LoiNghiepVu(ma, thongBao)
+}
+
+/** Tổng tiền là tổng các dòng cộng phụ thu trừ giảm giá. */
+function tienTuChiTiet(chiTiet: ChiTietTien): { tongTien: number; chiTietTien: ChiTietTien } {
+  const { tongTienSo: _boSo, chon: _boChon, ...conLai } = chiTiet
+  const tongTien = tinhChiTiet(conLai).tongChot
+  return { tongTien, chiTietTien: { ...structuredClone(conLai), tongTienSo: tongTien } }
 }
 
 function chuanLyDo(lyDo: unknown): string {
@@ -266,6 +277,10 @@ export function taoDichVuSuaSai(phuThuoc: {
         sau.tongTien = dauVao.tongTien
         delete sau.chiTietTien
       }
+      if (dauVao.chiTietTien !== undefined) {
+        if (truoc.tongTien === undefined) loi('SAI_TRANG_THAI', 'Phiếu chưa tính tiền, hãy dùng "Chốt tiền".')
+        Object.assign(sau, tienTuChiTiet(dauVao.chiTietTien))
+      }
       if (dauVao.phuongThuc !== undefined) {
         if (truoc.trangThai !== 'da-tra') loi('SAI_TRANG_THAI', 'Chỉ phiếu đã trả mới có phương thức.')
         if (dauVao.phuongThuc !== 'tien-mat' && dauVao.phuongThuc !== 'chuyen-khoan') {
@@ -360,6 +375,7 @@ export function taoDichVuSuaSai(phuThuoc: {
         }
         tien = { tongTien: dauVao.tongTien }
       }
+      if (dauVao.chiTietTien !== undefined) tien = tienTuChiTiet(dauVao.chiTietTien)
       const moi = await kho.them({
         khachId,
         ngayNhan,

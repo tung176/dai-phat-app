@@ -1,0 +1,20 @@
+.chon-dv { display: grid; gap: 8px; min-width: 0; }
+.chon-dv input, .chon-dv select { min-width: 0; width: 100%; }
+.chon-dv-dong { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; gap: 8px; align-items: center; }
+.tim-dv { display: grid; gap: 4px; }
+.tim-dv-ds { list-style: none; margin: 0; padding: 4px; max-height: 240px; overflow-y: auto; border: 1px solid #b6bfc8; border-radius: 6px; background: #fff; display: grid; gap: 2px; }
+.tim-dv-ds button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; background: #fff; color: #1f2933; border-color: #dfe2e7; font-weight: 400; }
+.tim-dv-ds button:hover, .tim-dv-ds button:focus-visible { background: #e6eefb; }
+.dong-tien { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px auto; gap: 8px; align-items: end; }
+.dong-tien > span { align-self: center; }
+.dong-tien label { display: grid; gap: 2px; font-size: .8rem; }
+.dong-tien-lech { grid-column: 1 / -1; margin: 0; font-size: .85rem; color: #8a5a00; }
+.phu-thu { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 8px; }
+.giam-gia { display: flex; flex-wrap: wrap; gap: 8px; }
+.chon-dv .giam-gia input, .chon-dv .giam-gia select { width: auto; }
+.mo-ta-cu { margin: 0; }
+@media (max-width: 480px) {
+  .dong-tien { grid-template-columns: 1fr 1fr auto; }
+  .dong-tien > span { grid-column: 1 / -1; }
+}
+.khach-trang-thai { margin: 0; }

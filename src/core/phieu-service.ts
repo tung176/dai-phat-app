@@ -29,8 +29,11 @@ export interface DauVaoTraKhach {
 
 export interface DichVuPhieu {
   nhanDo(dauVao: DauVaoNhanDo): Promise<Phieu>
-  /** tongTien là tổng tiền theo sổ. Có chiTiet thì lưu kèm dòng dịch vụ; chiTiet.chon = 'tinh' lấy số tính được. */
-  chotTien(id: string, tongTien: number, chiTiet?: ChiTietTien): Promise<Phieu>
+  /**
+   * tongTien là tổng tiền theo sổ. Có chiTiet thì lưu kèm dòng dịch vụ; chiTiet.chon = 'tinh' lấy số tính được.
+   * Có moTa thì ghi lại mô tả theo dịch vụ đã xác nhận.
+   */
+  chotTien(id: string, tongTien: number, chiTiet?: ChiTietTien, moTa?: string): Promise<Phieu>
   traKhach(id: string, dauVao: DauVaoTraKhach): Promise<Phieu>
   /** Phiếu chưa xóa mềm. Phiếu hủy vẫn có mặt (nhãn "Đã hủy"); báo cáo và ba danh sách tự bỏ qua. */
   danhSach(): Promise<Phieu[]>
@@ -113,8 +116,10 @@ export function taoDichVuPhieu(phuThuoc: { kho: KhoPhieu; khach?: DichVuKhach })
       })
       return xemDayDu(banGhi)
     },
-    async chotTien(id, tongTien, chiTiet) {
-      const b = await layHoacBao(id)
+    async chotTien(id, tongTien, chiTiet, moTa) {
+      const goc = await layHoacBao(id)
+      const moTaMoi = moTa?.trim()
+      const b: BanGhiPhieu = moTaMoi ? { ...goc, moTa: moTaMoi } : goc
       if (b.trangThai !== 'chua-thanh-toan') {
         throw new LoiNghiepVu('SAI_TRANG_THAI', 'Chỉ chốt tiền được khi phiếu chưa thanh toán.')
       }

@@ -89,6 +89,16 @@ describe('chi tiết phiếu: dòng dịch vụ, phụ thu, giảm giá', () => 
     expect(r.tongChot).toBe(70000)
   })
 
+  it('dòng có cả kg và tiền: giữ đúng kg đã cân và tiền đã xác nhận', () => {
+    const r = tinhChiTiet({ dong: [{ dichVu: quanAoThuong, kg: 5, tien: 65000 }] })
+    expect(r.dong[0]).toMatchObject({ nguonKg: 'ghi-that', kg: 5, tien: 65000 })
+    expect(r.tongTinh).toBe(65000)
+  })
+
+  it('dòng số lượng có tiền sửa tay thì lấy tiền đó', () => {
+    expect(tinhChiTiet({ dong: [{ dichVu: giay, soLuong: 2, tien: 100000 }] }).tongTinh).toBe(100000)
+  })
+
   it('dòng số lượng (giày) dùng số lượng x đơn giá, không có kg', () => {
     const r = tinhChiTiet({ dong: [{ dichVu: giay, soLuong: 2 }] })
     expect(r.dong[0]).toMatchObject({ tien: 120000 })
@@ -129,7 +139,8 @@ describe('chi tiết phiếu: dòng dịch vụ, phụ thu, giảm giá', () => 
 
   it.each([
     ['không có dòng nào', { dong: [] }],
-    ['dòng kg có cả kg lẫn tiền', { dong: [{ dichVu: quanAoThuong, kg: 2, tien: 28000 }] }],
+    ['dòng kg có kg nhưng tiền lẻ đồng', { dong: [{ dichVu: quanAoThuong, kg: 2, tien: 1.5 }] }],
+    ['dòng số lượng có tiền bằng 0', { dong: [{ dichVu: giay, soLuong: 1, tien: 0 }] }],
     ['dòng kg không có kg và tiền', { dong: [{ dichVu: quanAoThuong }] }],
     ['dòng số lượng thiếu số lượng', { dong: [{ dichVu: giay }] }],
     ['số lượng lẻ', { dong: [{ dichVu: giay, soLuong: 1.5 }] }],

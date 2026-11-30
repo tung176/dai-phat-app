@@ -50,7 +50,10 @@ export function tinhKgTuTien(dichVu: DichVu, tien: number): KetQuaKgTuTien {
   return { kg, nguonKg: 'suy-ra', ...(canhBao ? { canhBao } : {}) }
 }
 
-/** Dòng dịch vụ kiểu kg nhập kg (ghi thật) hoặc tiền (kg suy ra); kiểu số lượng nhập soLuong. */
+/**
+ * Dòng dịch vụ kiểu kg có kg (ghi thật), tiền (kg suy ra) hoặc cả hai; kiểu số lượng có soLuong, kèm tiền nếu khác đơn giá.
+ * Đã có tiền thì tiền đó là số đúng.
+ */
 export interface DongDichVu {
   dichVu: DichVu
   kg?: number
@@ -112,13 +115,23 @@ function soDongDuong(n: number | undefined): n is number {
 function tinhDong(d: DongDichVu): { dong: DongDaTinh; canhBao?: string } {
   const { dichVu } = d
   if (dichVu.kieu === 'so-luong') {
-    if (!soDongDuong(d.soLuong) || d.kg !== undefined || d.tien !== undefined) {
+    if (!soDongDuong(d.soLuong) || d.kg !== undefined) {
       khongHopLe(`${dichVu.ten}: chỉ nhập số lượng nguyên dương.`)
     }
-    return { dong: { dichVu, soLuong: d.soLuong, tien: d.soLuong * dichVu.donGia, apDungToiThieu: false } }
+    if (d.tien !== undefined && !soDongDuong(d.tien)) khongHopLe(`${dichVu.ten}: thành tiền phải là số đồng nguyên dương.`)
+    const tien = d.tien ?? d.soLuong * dichVu.donGia
+    return { dong: { dichVu, soLuong: d.soLuong, tien, apDungToiThieu: false } }
   }
-  if ((d.kg === undefined) === (d.tien === undefined) || d.soLuong !== undefined) {
-    khongHopLe(`${dichVu.ten}: nhập kg hoặc tiền, chọn một.`)
+  if ((d.kg === undefined && d.tien === undefined) || d.soLuong !== undefined) {
+    khongHopLe(`${dichVu.ten}: cần nhập kg hoặc tiền.`)
+  }
+  if (d.kg !== undefined && d.tien !== undefined) {
+    if (!soDongDuong(d.tien)) khongHopLe(`${dichVu.ten}: thành tiền phải là số đồng nguyên dương.`)
+    const r = tinhTienTuKg(dichVu, d.kg)
+    return {
+      dong: { dichVu, kg: d.kg, nguonKg: 'ghi-that', tien: d.tien, apDungToiThieu: r.apDungToiThieu && r.tien === d.tien },
+      canhBao: r.canhBao,
+    }
   }
   if (d.kg !== undefined) {
     const r = tinhTienTuKg(dichVu, d.kg)

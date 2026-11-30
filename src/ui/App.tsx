@@ -106,7 +106,7 @@ export default function App() {
     congTac,
     bangGia,
     chay: chayThaoTac,
-    onChot: (id, tien, chiTiet) => chayThaoTac(() => dv.chotTien(id, tien, chiTiet)),
+    onChot: (id, tien, chiTiet, moTa) => chayThaoTac(() => dv.chotTien(id, tien, chiTiet, moTa)),
     onTra: (id, ngay, pt) => chayThaoTac(() => dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt })),
     onDong: (id, lyDo) => chayThaoTac(() => he.suaSai.huy(id, lyDo)),
   }

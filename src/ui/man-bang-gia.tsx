@@ -176,7 +176,7 @@ export function ManBangGia(props: {
         </button>
       </div>
       <p className="phu">
-        Form chốt tiền chỉ hiện dịch vụ đang dùng. Dịch vụ ngừng dùng vẫn giữ trong phiếu cũ.
+        Chỉ chọn được dịch vụ đang dùng. Dịch vụ ngừng dùng vẫn giữ trong phiếu cũ.
       </p>
 
       <div className="bg-khung" hidden={!moThem}>

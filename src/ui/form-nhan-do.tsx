@@ -1,81 +1,81 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import type { DichVu } from '../core/bang-gia.ts'
+import { ghepMoTa } from '../core/dong-nhan-do.ts'
+import { khachTrungTen, laChuoiSo, laDoiSoKhach, soCanLuu, xepKhachGoiY } from '../core/goi-y-nhan-do.ts'
 import type { Khach } from '../core/khach.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
+import { LoiNghiepVu } from '../core/types.ts'
+import { ChonDichVuNhan } from './chon-dich-vu.tsx'
 import { docNgay, hienNgay, homNayIso } from './dinh-dang.ts'
+import { sangDichVuNhan, type DongNhan } from './form-tien.ts'
 
 const TOI_DA_HIEN = 8
 
-function motaKhach(k: Khach): string {
-  return k.soDienThoai ? `${k.tenHienThi} · ${k.soDienThoai}` : k.tenHienThi
-}
-
 /**
- * Nhận đồ: chọn khách có sẵn (tìm theo tên, ghi chú vị trí, số điện thoại) hoặc thêm khách mới ngay tại chỗ.
- * Tên gần giống khách đã có chỉ hiện làm gợi ý, không bao giờ tự gán.
- * `onNhan` nhận hàm tạo đầu vào: khách mới chỉ được tạo khi bấm Nhận đồ và dữ liệu hợp lệ.
+ * Nhận đồ: gõ tên (hoặc số điện thoại) để gợi ý khách cũ, bấm mới chọn; không bao giờ tự gán.
+ * Trùng tên khách đã có thì phải chọn khách cũ hoặc bấm tạo khách mới.
+ * `onNhan` nhận hàm tạo đầu vào: khách chỉ được tạo hoặc sửa số khi bấm Nhận đồ và dữ liệu hợp lệ.
  */
 export function FormNhanDo(props: {
   khach: DichVuKhach
+  bangGia: DichVu[]
   onNhan: (taoDauVao: () => Promise<DauVaoNhanDo>) => Promise<boolean>
 }) {
   const { khach } = props
   const [chon, setChon] = useState<Khach>()
-  const [tuKhoa, setTuKhoa] = useState('')
-  const [ketQua, setKetQua] = useState<Khach[]>([])
+  const [ten, setTen] = useState('')
   const [khachMoi, setKhachMoi] = useState(false)
-  const [tenMoi, setTenMoi] = useState('')
+  const [moGoiY, setMoGoiY] = useState(false)
+  const [ketQua, setKetQua] = useState<Khach[]>([])
+  const [sdt, setSdt] = useState('')
+  const [capNhatSo, setCapNhatSo] = useState(false)
   const [viTriMoi, setViTriMoi] = useState('')
-  const [sdtMoi, setSdtMoi] = useState('')
-  const [goiY, setGoiY] = useState<Khach[]>([])
   const [ngay, setNgay] = useState(hienNgay(homNayIso()))
-  const [moTa, setMoTa] = useState('')
+  const [dichVu, setDichVu] = useState<DongNhan[]>([])
   const [ghiChu, setGhiChu] = useState('')
   const [loiForm, setLoiForm] = useState('')
   const [lan, setLan] = useState(0)
-  const dangTim = tuKhoa.trim() !== '' && !chon && !khachMoi
-  const ketQuaHien = dangTim ? ketQua : []
-  const goiYHien = khachMoi && tenMoi.trim() !== '' ? goiY : []
+  const dangTim = ten.trim() !== '' && !chon
+  const ketQuaHien = dangTim ? xepKhachGoiY(ketQua, ten) : []
+  const hienGoiY = moGoiY && dangTim
 
   useEffect(() => {
     let huy = false
-    if (tuKhoa.trim() === '' || chon || khachMoi) return
-    void khach.tim(tuKhoa).then((ds) => {
+    if (ten.trim() === '' || chon) return
+    void khach.tim(ten).then((ds) => {
       if (!huy) setKetQua(ds)
     })
     return () => {
       huy = true
     }
-  }, [khach, tuKhoa, chon, khachMoi, lan])
+  }, [khach, ten, chon, lan])
 
-  useEffect(() => {
-    let huy = false
-    if (!khachMoi || tenMoi.trim() === '') return
-    void khach.goiYKhop(tenMoi).then((ds) => {
-      if (!huy) setGoiY(ds)
-    })
-    return () => {
-      huy = true
-    }
-  }, [khach, khachMoi, tenMoi, lan])
-
-  function moFormKhachMoi() {
-    setKhachMoi(true)
-    // Gõ chữ vào ô tìm mà không thấy ai thì dùng luôn làm tên khách mới; gõ số thì là số điện thoại.
-    const q = tuKhoa.trim()
-    if (/^[\d\s.-]+$/.test(q)) setSdtMoi(q)
-    else setTenMoi(q)
+  function doiTen(v: string) {
+    setTen(v)
+    // Sửa tên là bỏ khách đã chọn; số tự điền theo khách đó cũng bỏ theo.
+    if (chon) setSdt('')
+    setChon(undefined)
+    setKhachMoi(false)
+    setCapNhatSo(false)
+    setMoGoiY(true)
+    setLoiForm('')
   }
 
   function dungKhach(k: Khach) {
     setChon(k)
+    setTen(k.tenGoc)
+    setSdt(k.soDienThoai ?? (laChuoiSo(sdt) ? sdt : ''))
     setKhachMoi(false)
+    setCapNhatSo(false)
+    setMoGoiY(false)
     setLoiForm('')
   }
 
-  function boChon() {
-    setChon(undefined)
-    setTuKhoa('')
+  function taoKhachMoi() {
+    setKhachMoi(true)
+    setMoGoiY(false)
+    setLoiForm('')
   }
 
   async function gui(e: FormEvent) {
@@ -85,30 +85,46 @@ export function FormNhanDo(props: {
       setLoiForm('Ngày nhận cần theo dạng dd/mm/yyyy.')
       return
     }
-    if (!chon && !(khachMoi && tenMoi.trim() !== '')) {
-      setLoiForm('Chọn khách có sẵn hoặc thêm khách mới.')
+    if (!chon && (ten.trim() === '' || laChuoiSo(ten))) {
+      setLoiForm('Nhập tên khách hoặc chọn khách trong gợi ý.')
+      return
+    }
+    if (!chon && !khachMoi && khachTrungTen(await khach.danhSach(), ten).length > 0) {
+      setMoGoiY(true)
+      setLoiForm('Đã có khách tên này. Chọn khách cũ hoặc bấm "+ Khách mới".')
+      return
+    }
+    let moTa: string
+    try {
+      moTa = ghepMoTa(sangDichVuNhan(dichVu))
+    } catch (loiMoTa) {
+      setLoiForm(loiMoTa instanceof LoiNghiepVu ? loiMoTa.message : 'Dịch vụ chưa hợp lệ.')
       return
     }
     setLoiForm('')
     const ok = await props.onNhan(async () => {
       const chung = { ngayNhan: iso, moTa, ...(ghiChu.trim() ? { ghiChu } : {}) }
-      if (chon) return { ...chung, khachId: chon.id }
+      if (chon) {
+        const so = soCanLuu(chon, sdt, capNhatSo)
+        if (so !== undefined) await khach.capNhat(chon.id, { soDienThoai: so })
+        return { ...chung, khachId: chon.id }
+      }
       const moi = await khach.them({
-        ten: tenMoi,
+        ten,
         viTri: viTriMoi,
-        soDienThoai: sdtMoi.trim() || undefined,
+        soDienThoai: sdt.trim() || undefined,
         nguon: 'tu-phieu',
       })
       return { ...chung, khachId: moi.id }
     })
     if (ok) {
       setChon(undefined)
-      setTuKhoa('')
+      setTen('')
       setKhachMoi(false)
-      setTenMoi('')
+      setSdt('')
+      setCapNhatSo(false)
       setViTriMoi('')
-      setSdtMoi('')
-      setMoTa('')
+      setDichVu([])
       setGhiChu('')
       setLan((n) => n + 1)
     }
@@ -120,74 +136,79 @@ export function FormNhanDo(props: {
 
       <fieldset className="chon-khach">
         <legend>Khách</legend>
-        {chon ? (
-          <div className="khach-da-chon">
-            <span>
-              <strong>{chon.tenHienThi}</strong>
-              {chon.soDienThoai ? ` · ${chon.soDienThoai}` : ''}
-            </span>
-            <button type="button" className="phu-nut" onClick={boChon}>
-              Đổi khách
-            </button>
-          </div>
-        ) : khachMoi ? (
-          <div className="khach-moi">
-            <label>
-              Tên khách mới
-              <input value={tenMoi} onChange={(e) => setTenMoi(e.target.value)} required />
-            </label>
-            <label>
-              Ghi chú vị trí (tầng 2, B5...)
-              <input value={viTriMoi} onChange={(e) => setViTriMoi(e.target.value)} />
-            </label>
-            <label>
-              Số điện thoại (không bắt buộc)
-              <input value={sdtMoi} onChange={(e) => setSdtMoi(e.target.value)} inputMode="tel" />
-            </label>
-            {goiYHien.length > 0 && (
-              <div className="goi-y" role="group" aria-label="Khách có tên gần giống">
-                <p className="phu">Đã có khách tên gần giống. Nếu cùng một người thì bấm chọn, đừng tạo thêm:</p>
-                {goiYHien.map((k) => (
-                  <button key={k.id} type="button" className="phu-nut" onClick={() => dungKhach(k)}>
-                    Dùng {motaKhach(k)}
+        <div
+          className="tim-dv"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setMoGoiY(false)
+          }}
+        >
+          <label>
+            Tên khách
+            <input
+              type="search"
+              value={ten}
+              autoComplete="off"
+              onFocus={() => setMoGoiY(true)}
+              onChange={(e) => doiTen(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter không chọn hộ khách và cũng không gửi phiếu từ ô này.
+                if (e.key === 'Enter') e.preventDefault()
+                if (e.key === 'Escape') setMoGoiY(false)
+              }}
+            />
+          </label>
+          {hienGoiY && (ketQuaHien.length > 0 || !laChuoiSo(ten)) && (
+            <ul className="tim-dv-ds" aria-label="Khách gợi ý">
+              {ketQuaHien.slice(0, TOI_DA_HIEN).map((k) => (
+                <li key={k.id}>
+                  <button type="button" onClick={() => dungKhach(k)}>
+                    <span>{k.tenHienThi}</span>
+                    <span className="phu">{k.soDienThoai ?? 'chưa có số'}</span>
                   </button>
-                ))}
-              </div>
-            )}
-            <button type="button" className="phu-nut" onClick={() => setKhachMoi(false)}>
-              Quay lại tìm khách có sẵn
-            </button>
-          </div>
-        ) : (
-          <div className="khach-tim">
-            <label>
-              Tìm khách có sẵn (tên, ghi chú vị trí hoặc số điện thoại)
-              <input
-                type="search"
-                value={tuKhoa}
-                onChange={(e) => setTuKhoa(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            {ketQuaHien.length > 0 && (
-              <ul className="khach-ket-qua" aria-label="Khách tìm thấy">
-                {ketQuaHien.slice(0, TOI_DA_HIEN).map((k) => (
-                  <li key={k.id}>
-                    <button type="button" className="phu-nut" onClick={() => dungKhach(k)}>
-                      {motaKhach(k)}
-                    </button>
-                  </li>
-                ))}
-                {ketQuaHien.length > TOI_DA_HIEN && (
-                  <li className="phu">Còn {ketQuaHien.length - TOI_DA_HIEN} khách nữa, gõ thêm để lọc.</li>
-                )}
-              </ul>
-            )}
-            {dangTim && ketQuaHien.length === 0 && <p className="phu">Không thấy khách nào khớp.</p>}
-            <button type="button" className="phu-nut" onClick={moFormKhachMoi}>
-              + Thêm khách mới
-            </button>
-          </div>
+                </li>
+              ))}
+              {ketQuaHien.length > TOI_DA_HIEN && (
+                <li className="phu">Còn {ketQuaHien.length - TOI_DA_HIEN} khách nữa, gõ thêm để lọc.</li>
+              )}
+              {!laChuoiSo(ten) && (
+                <li>
+                  <button type="button" onClick={taoKhachMoi}>
+                    <span>+ Khách mới "{ten.trim()}"</span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+        {chon && (
+          <p className="phu khach-trang-thai">
+            Khách cũ: <strong>{chon.tenHienThi}</strong>
+          </p>
+        )}
+        {khachMoi && <p className="phu khach-trang-thai">Khách mới</p>}
+        <label>
+          Số điện thoại
+          <input
+            value={sdt}
+            inputMode="tel"
+            autoComplete="off"
+            onChange={(e) => {
+              setSdt(e.target.value)
+              setCapNhatSo(false)
+            }}
+          />
+        </label>
+        {chon && laDoiSoKhach(chon, sdt) && (
+          <label className="hang">
+            <input type="checkbox" checked={capNhatSo} onChange={(e) => setCapNhatSo(e.target.checked)} />
+            Cập nhật số cho khách
+          </label>
+        )}
+        {!chon && (
+          <label>
+            Ghi chú vị trí (tầng 2, B5...)
+            <input value={viTriMoi} onChange={(e) => setViTriMoi(e.target.value)} />
+          </label>
         )}
       </fieldset>
 
@@ -195,10 +216,17 @@ export function FormNhanDo(props: {
         Ngày nhận (dd/mm/yyyy)
         <input value={ngay} onChange={(e) => setNgay(e.target.value)} inputMode="numeric" required />
       </label>
-      <label>
-        Mô tả đồ
-        <input value={moTa} onChange={(e) => setMoTa(e.target.value)} placeholder="1 túi quần áo" required />
-      </label>
+      <fieldset className="chon-khach">
+        <legend>Dịch vụ</legend>
+        <ChonDichVuNhan
+          bangGia={props.bangGia}
+          dong={dichVu}
+          onDoi={(d) => {
+            setDichVu(d)
+            setLoiForm('')
+          }}
+        />
+      </fieldset>
       <label>
         Ghi chú phiếu
         <input value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="giặt riêng, gấp sẵn..." />

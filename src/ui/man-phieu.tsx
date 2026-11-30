@@ -50,7 +50,7 @@ export function ManPhieu(props: {
   return (
     <div className="man-phieu">
       <div className="khung-form" hidden={!moForm}>
-        <FormNhanDo khach={props.khach} onNhan={props.onNhan} />
+        <FormNhanDo khach={props.khach} bangGia={props.hanhDong.bangGia} onNhan={props.onNhan} />
       </div>
       <button
         type="button"
