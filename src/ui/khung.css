@@ -43,6 +43,9 @@
 .mds { container-type: inline-size; }
 .thong-tin { display: grid; gap: 2px; align-content: start; }
 .thao-tac { display: grid; gap: 6px; align-content: start; }
+/* Nút nổi bật: xanh lá nhạt cho chốt tiền, đỏ cho đóng phiếu. */
+.phieu .form-chot div.hang > button[type="submit"] { background: #b7ebc6; border-color: #7fd197; color: #0f4d24; font-weight: 700; }
+.phieu .dong-phieu-nut, .phieu .ly-do button[type="submit"] { background: #b3261e; border-color: #b3261e; color: #fff; font-weight: 700; }
 /* Mô tả đồ là nút để bấm xem đủ; trông như chữ thường. */
 .phieu .mo-ta { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-align: left; border-radius: 4px; }
 /* Danh sách đủ rộng: mỗi phiếu một dòng, mọi cột rộng bằng nhau ở mọi dòng nên các ô cùng loại thẳng hàng. */
