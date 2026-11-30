@@ -44,10 +44,22 @@ export interface NhatKyGop {
   daHoanTac: boolean
 }
 
+/** Gõ toàn số (có thể kèm khoảng trắng, dấu chấm, gạch). */
+export function laChuoiSo(chuoi: string): boolean {
+  return /^[\d\s.-]+$/.test(chuoi.trim())
+}
+
+/** Ô số được ghi tùy ý: số thì bỏ khoảng trắng, dấu chấm, gạch; có chữ thì giữ nguyên. */
 export function chuanHoaSoDienThoai(tho: string): { soDienThoai?: string; dungDuoc: boolean } {
   const so = tho.replace(/[\s.-]/g, '')
   if (so === '') return { dungDuoc: false }
+  if (!laChuoiSo(tho)) return { soDienThoai: tho.trim(), dungDuoc: false }
   return { soDienThoai: so, dungDuoc: /^0\d{9}$/.test(so) }
+}
+
+/** Viết hoa chữ cái đầu tiên của tên, phần còn lại giữ nguyên. */
+export function vietHoaDau(ten: string): string {
+  return ten.trim().replace(/\p{L}/u, (c) => c.toLocaleUpperCase('vi'))
 }
 
 function boDau(s: string): string {
@@ -66,7 +78,8 @@ export function chuanHoaTen(ten: string): string {
 }
 
 export function tenHienThi(tenGoc: string, viTri?: string): string {
-  return viTri ? `${tenGoc} (${viTri})` : tenGoc
+  const ten = vietHoaDau(tenGoc)
+  return viTri ? `${ten} (${viTri})` : ten
 }
 
 function cachNhauMotKyTu(a: string, b: string): boolean {

@@ -27,6 +27,7 @@ import { khachChonSan } from '../core/khach-chon-san.ts'
 import { useAnhSo } from './dung-anh-so.ts'
 import { KhungAnhSo } from './khung-anh-so.tsx'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
+import { vietHoaDau } from '../core/khach.ts'
 import './nhap-lo.css'
 
 const TEN_LOAI: Record<LoaiPhieuDuKien, string> = {
@@ -111,7 +112,7 @@ function DongBang(props: {
     <li className="nl-dong">
       <O nhan="Khách" gia={d.khach} vang={vang('khach')} doc={() => true} onDoi={(v) => sua('khach', { khach: v.trim() })} />
       <O nhan="Ghi chú vị trí" gia={d.viTri ?? ''} vang={vang('viTri')} doc={() => true} onDoi={(v) => sua('viTri', { viTri: v.trim() || undefined })} />
-      <O nhan="Số điện thoại" gia={d.soDienThoai ?? ''} vang={vang('soDienThoai')} inputMode="numeric" doc={() => true} onDoi={(v) => sua('soDienThoai', { soDienThoai: v.trim() || undefined })} />
+      <O nhan="Số điện thoại" gia={d.soDienThoai ?? ''} vang={vang('soDienThoai')} doc={() => true} onDoi={(v) => sua('soDienThoai', { soDienThoai: v.trim() || undefined })} />
       <O nhan="Mô tả" gia={d.moTa} vang={vang('moTa')} doc={() => true} onDoi={(v) => sua('moTa', { moTa: v.trim() })} rong />
       <O
         nhan="Tiền (đ)"
@@ -181,7 +182,7 @@ function PhieuXemTruoc(props: {
           </label>
         )}
         <strong>
-          {p.khach.ten || '(thiếu tên)'}
+          {vietHoaDau(p.khach.ten) || '(thiếu tên)'}
           {p.khach.viTri ? ` (${p.khach.viTri})` : ''}
         </strong>
         <span className="nl-the">

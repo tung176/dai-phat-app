@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import './goi-y-gop.css'
-import type { CapGoiYGop, CumGoiY, GoiYGopTheoCum, Khach, LyDoGiong } from '../core/khach.ts'
+import { vietHoaDau, type CapGoiYGop, type CumGoiY, type GoiYGopTheoCum, type Khach, type LyDoGiong } from '../core/khach.ts'
 
 const LY_DO: Record<LyDoGiong, string> = {
   'trung-ten': 'Trùng tên (sau khi bỏ dấu, hoa thường)',
@@ -46,7 +46,7 @@ function Cum(props: { cum: CumGoiY; onGop: (giuLai: Khach, bo: Khach) => void })
   return (
     <li className="phieu goi-y-cum">
       <div>
-        <strong>{[...new Set(cum.khach.map((k) => k.tenGoc))].join(' / ')}</strong> ({cum.khach.length} khách)
+        <strong>{[...new Set(cum.khach.map((k) => vietHoaDau(k.tenGoc)))].join(' / ')}</strong> ({cum.khach.length} khách)
       </div>
       <div className="phu">
         {LY_DO[cum.lyDo[0]!].toLowerCase()}

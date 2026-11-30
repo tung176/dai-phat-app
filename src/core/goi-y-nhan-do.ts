@@ -1,6 +1,6 @@
 /** Gợi ý khi gõ ở màn Nhận đồ và quy tắc chọn khách, số điện thoại. Chỉ gợi ý, không tự chọn. */
 import type { DichVu } from './bang-gia.ts'
-import { chuanHoaSoDienThoai, chuanHoaTen, type Khach } from './khach.ts'
+import { chuanHoaSoDienThoai, chuanHoaTen, laChuoiSo, type Khach } from './khach.ts'
 import type { MucDungKhach } from './muc-dung.ts'
 
 /**
@@ -44,12 +44,34 @@ export function xepKhachGoiY(ds: Khach[], tuKhoa: string, mucDung?: Map<string, 
   )
 }
 
+export { laChuoiSo }
+
 /** Ô số điện thoại có chữ nhưng không phải số di động hay cố định 10 chữ số bắt đầu bằng 0. */
 export function soDienThoaiSai(chuoi: string): boolean {
   return chuoi.trim() !== '' && !chuanHoaSoDienThoai(chuoi).dungDuoc
 }
 
-export const LOI_SO_DIEN_THOAI = 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.'
+/** Câu nhắc khi nội dung ô số không phải số đúng. Chỉ nhắc, không chặn lưu. */
+export function nhacSoDienThoai(chuoi: string): string | undefined {
+  if (!soDienThoaiSai(chuoi)) return undefined
+  return laChuoiSo(chuoi) ? 'Số chưa đúng, vẫn lưu.' : 'Không phải số điện thoại, vẫn lưu.'
+}
+
+const SO_CHU_SO_DE_GOI_Y = 3
+
+/** Gõ từ 3 chữ số trở lên: khách có số đang lưu chứa đoạn đó, đến nhiều xếp trước. Gõ chữ thì không gợi ý. */
+export function goiYTheoSo(ds: Khach[], chuoi: string, mucDung?: Map<string, MucDungKhach>): Khach[] {
+  const so = chuoi.replace(/[\s.-]/g, '')
+  if (!laChuoiSo(chuoi) || so.length < SO_CHU_SO_DE_GOI_Y) return []
+  const khop = ds.filter((k) => {
+    const luu = k.soDienThoai ?? ''
+    return laChuoiSo(luu) && luu.replace(/[\s.-]/g, '').includes(so)
+  })
+  return xepKhachGoiY(khop, '', mucDung)
+}
+
+/** Số đang lưu của khách, đưa về cùng dạng với nội dung vừa nhập để so. */
+const soDangLuu = (khach: Khach) => chuanHoaSoDienThoai(khach.soDienThoai ?? '').soDienThoai
 
 /**
  * Trước khi tạo khách mới từ tên và số đã nhập: có cần hỏi lại không, và hỏi về khách nào.
@@ -61,7 +83,9 @@ export function kiemKhachMoi(
   ten: string,
   soTrongO: string,
 ): { lyDo: 'trung-so' | 'trung-ten'; khach: Khach[] } | undefined {
-  const so = chuanHoaSoDienThoai(soTrongO).soDienThoai
+  const chuan = chuanHoaSoDienThoai(soTrongO)
+  // Chữ ghi tùy ý hoặc số chưa đúng không dùng để nhận ra khách.
+  const so = chuan.dungDuoc ? chuan.soDienThoai : undefined
   if (so !== undefined) {
     const cungSo = ds.filter((k) => k.soDienThoai === so)
     if (cungSo.length > 0) return { lyDo: 'trung-so', khach: cungSo }
@@ -73,11 +97,6 @@ export function kiemKhachMoi(
   return chuaCoSo.length > 0 ? { lyDo: 'trung-ten', khach: chuaCoSo } : undefined
 }
 
-/** Gõ toàn số thì đó là số điện thoại, không dùng làm tên khách mới. */
-export function laChuoiSo(chuoi: string): boolean {
-  return /^[\d\s.-]+$/.test(chuoi.trim())
-}
-
 /** Khách đã có trùng tên (không phân biệt dấu): phải chọn khách cũ hoặc bấm tạo khách mới. */
 export function khachTrungTen(ds: Khach[], ten: string): Khach[] {
   const q = chuanHoaTen(ten)
@@ -87,7 +106,7 @@ export function khachTrungTen(ds: Khach[], ten: string): Khach[] {
 /** Số trong ô có khác số đang lưu của khách đã có số hay không. */
 export function laDoiSoKhach(khach: Khach, soTrongO: string): boolean {
   const so = chuanHoaSoDienThoai(soTrongO).soDienThoai
-  return khach.soDienThoai !== undefined && so !== undefined && so !== khach.soDienThoai
+  return khach.soDienThoai !== undefined && so !== undefined && so !== soDangLuu(khach)
 }
 
 /**
@@ -96,6 +115,6 @@ export function laDoiSoKhach(khach: Khach, soTrongO: string): boolean {
  */
 export function soCanLuu(khach: Khach, soTrongO: string, dongYCapNhat: boolean): string | undefined {
   const so = chuanHoaSoDienThoai(soTrongO).soDienThoai
-  if (so === undefined || so === khach.soDienThoai) return undefined
+  if (so === undefined || so === soDangLuu(khach)) return undefined
   return khach.soDienThoai === undefined || dongYCapNhat ? so : undefined
 }

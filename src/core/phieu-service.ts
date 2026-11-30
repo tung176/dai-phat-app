@@ -1,5 +1,5 @@
 import { taoDichVuKhach, type DichVuKhach } from './khach-service.ts'
-import type { Khach } from './khach.ts'
+import { vietHoaDau, type Khach } from './khach.ts'
 import { taoKhoKhachTrongBoNho } from './kho-khach.ts'
 import type { KhoPhieu } from './kho-phieu.ts'
 import { tinhChiTiet, type ChiTietTien } from './tinh-tien.ts'
@@ -62,7 +62,7 @@ function xem(b: BanGhiPhieu, khach: Khach): Phieu {
     ...b,
     khach: {
       id: khach.id,
-      ten: khach.tenGoc,
+      ten: vietHoaDau(khach.tenGoc),
       tenHienThi: khach.tenHienThi,
       ...(khach.soDienThoai ? { soDienThoai: khach.soDienThoai } : {}),
     },

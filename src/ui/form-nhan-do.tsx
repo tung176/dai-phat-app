@@ -2,15 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { ghepMoTa } from '../core/dong-nhan-do.ts'
 import {
-  LOI_SO_DIEN_THOAI,
+  goiYTheoSo,
   kiemKhachMoi,
   laChuoiSo,
   laDoiSoKhach,
+  nhacSoDienThoai,
   soCanLuu,
-  soDienThoaiSai,
   xepKhachGoiY,
 } from '../core/goi-y-nhan-do.ts'
-import { chuanHoaSoDienThoai } from '../core/khach.ts'
+import { vietHoaDau } from '../core/khach.ts'
 import type { MucDungKhach } from '../core/muc-dung.ts'
 import type { Khach } from '../core/khach.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
@@ -46,6 +46,9 @@ export function FormNhanDo(props: {
   /** Khách đang cần hỏi (cùng số hoặc cùng tên), đưa lên đầu danh sách gợi ý. */
   const [canHoi, setCanHoi] = useState<Khach[]>([])
   const [sdt, setSdt] = useState('')
+  const [moGoiYSo, setMoGoiYSo] = useState(false)
+  /** Danh sách khách để gợi ý theo số, tải lại mỗi lần vào ô số. */
+  const [dsTheoSo, setDsTheoSo] = useState<Khach[]>([])
   const [capNhatSo, setCapNhatSo] = useState(false)
   const [viTriMoi, setViTriMoi] = useState('')
   const [ngay, setNgay] = useState(hienNgay(homNayIso()))
@@ -58,6 +61,11 @@ export function FormNhanDo(props: {
   const daXep = dangTim ? xepKhachGoiY(ketQua, ten, props.mucDung) : []
   const ketQuaHien = dangTim ? [...canHoi, ...daXep.filter((k) => !canHoi.some((x) => x.id === k.id))] : []
   const hienGoiY = moGoiY && dangTim
+  const goiYSo = goiYTheoSo(dsTheoSo, sdt, props.mucDung).filter((k) => k.id !== chon?.id)
+  const hienGoiYSo = moGoiYSo && goiYSo.length > 0
+  // Số đang lưu của khách đã chọn mà chưa sửa thì không nhắc.
+  const chuaSuaSo = chon?.soDienThoai !== undefined && sdt === chon.soDienThoai
+  const nhacSo = chuaSuaSo ? undefined : nhacSoDienThoai(sdt)
 
   useEffect(() => {
     let huy = false
@@ -84,8 +92,9 @@ export function FormNhanDo(props: {
 
   function dungKhach(k: Khach) {
     setChon(k)
-    setTen(k.tenGoc)
-    setSdt(k.soDienThoai ?? (laChuoiSo(sdt) ? sdt : ''))
+    setTen(vietHoaDau(k.tenGoc))
+    setSdt(k.soDienThoai ?? sdt)
+    setMoGoiYSo(false)
     setKhachMoi(false)
     setCapNhatSo(false)
     setCanHoi([])
@@ -107,11 +116,6 @@ export function FormNhanDo(props: {
     }
     if (!chon && (ten.trim() === '' || laChuoiSo(ten))) {
       setLoiForm('Nhập tên khách hoặc chọn khách trong gợi ý.')
-      return
-    }
-    // Số cũ của khách đã chọn giữ nguyên thì không bắt sửa; số mới nhập phải đúng.
-    if (soDienThoaiSai(sdt) && !(chon && chuanHoaSoDienThoai(sdt).soDienThoai === chon.soDienThoai)) {
-      setLoiForm(LOI_SO_DIEN_THOAI)
       return
     }
     if (!chon && !khachMoi) {
@@ -192,6 +196,8 @@ export function FormNhanDo(props: {
               onFocus={() => setMoGoiY(true)}
               onClick={() => setMoGoiY(true)}
               onChange={(e) => doiTen(e.target.value)}
+              // Viết hoa khi rời ô, không đổi chữ giữa lúc đang gõ tiếng Việt.
+              onBlur={() => setTen(vietHoaDau)}
               onKeyDown={(e) => {
                 // Enter không chọn hộ khách và cũng không gửi phiếu từ ô này.
                 if (e.key === 'Enter') e.preventDefault()
@@ -224,7 +230,7 @@ export function FormNhanDo(props: {
               {!laChuoiSo(ten) && (
                 <li>
                   <button type="button" onClick={taoKhachMoi}>
-                    <span>+ Khách mới "{ten.trim()}"</span>
+                    <span>+ Khách mới "{vietHoaDau(ten)}"</span>
                   </button>
                 </li>
               )}
@@ -237,22 +243,61 @@ export function FormNhanDo(props: {
           </p>
         )}
         {khachMoi && <p className="phu khach-trang-thai">Khách mới</p>}
-        <label>
-          Số điện thoại
-          <input
-            value={sdt}
-            inputMode="tel"
-            autoComplete="off"
-            onChange={(e) => {
-              setSdt(e.target.value)
-              setCapNhatSo(false)
-              setCanHoi([])
-              setLoiForm('')
-            }}
-          />
-        </label>
-        {/[^\d\s.-]/.test(sdt) && <p className="loi khach-trang-thai">{LOI_SO_DIEN_THOAI}</p>}
-        {chon && laDoiSoKhach(chon, sdt) && !soDienThoaiSai(sdt) && (
+        <div
+          className="tim-dv"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setMoGoiYSo(false)
+          }}
+        >
+          <label>
+            Số điện thoại
+            <input
+              value={sdt}
+              inputMode="tel"
+              autoComplete="off"
+              onFocus={() => void khach.danhSach().then(setDsTheoSo)}
+              onChange={(e) => {
+                setSdt(e.target.value)
+                setMoGoiYSo(true)
+                setCapNhatSo(false)
+                setCanHoi([])
+                setLoiForm('')
+              }}
+              onKeyDown={(e) => {
+                // Đang mở gợi ý thì Enter không gửi phiếu, Esc chỉ đóng gợi ý.
+                if (!hienGoiYSo) return
+                if (e.key === 'Enter') e.preventDefault()
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setMoGoiYSo(false)
+                }
+              }}
+            />
+          </label>
+          {hienGoiYSo && (
+            <ul className="tim-dv-ds" aria-label="Số điện thoại gợi ý" ref={giuTrongCuaSo}>
+              <li className="tim-dv-dong">
+                <span className="phu">Khách đến nhiều xếp trước</span>
+                <NutDong nhan="Đóng gợi ý số điện thoại" onDong={() => setMoGoiYSo(false)} />
+              </li>
+              {goiYSo.slice(0, TOI_DA_HIEN).map((k) => (
+                <li key={k.id}>
+                  <button type="button" onClick={() => dungKhach(k)}>
+                    <span>{k.soDienThoai}</span>
+                    <span className="phu">
+                      {k.tenHienThi} · {props.mucDung.get(k.id)?.soLan ?? 0} lần
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {goiYSo.length > TOI_DA_HIEN && (
+                <li className="phu">Còn {goiYSo.length - TOI_DA_HIEN} khách nữa, gõ thêm để lọc.</li>
+              )}
+            </ul>
+          )}
+        </div>
+        {nhacSo && <p className="phu khach-trang-thai">{nhacSo}</p>}
+        {chon && laDoiSoKhach(chon, sdt) && (
           <label className="hang">
             <input type="checkbox" checked={capNhatSo} onChange={(e) => setCapNhatSo(e.target.checked)} />
             Cập nhật số cho khách

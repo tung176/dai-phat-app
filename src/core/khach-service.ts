@@ -11,6 +11,7 @@ import {
   type Khach,
   type NguonKhach,
   type NhatKyGop,
+  vietHoaDau,
 } from './khach.ts'
 import type { KhoKhach } from './kho-khach.ts'
 import type { KhoPhieu } from './kho-phieu.ts'
@@ -118,7 +119,7 @@ export function taoDichVuKhach(phuThuoc: {
 
   return {
     async them(dauVao) {
-      const ten = dauVao.ten.trim()
+      const ten = vietHoaDau(dauVao.ten)
       if (ten === '') loiDuLieu('Cần nhập tên khách.')
       const viTri = dauVao.viTri?.trim()
       const sdt =
@@ -140,7 +141,7 @@ export function taoDichVuKhach(phuThuoc: {
       let soDienThoai = _sdt
       let tenGoc = goc.tenGoc
       if (dauVao.ten !== undefined) {
-        tenGoc = dauVao.ten.trim()
+        tenGoc = vietHoaDau(dauVao.ten)
         if (tenGoc === '') loiDuLieu('Cần nhập tên khách.')
       }
       if (dauVao.viTri !== undefined) viTri = dauVao.viTri.trim() || undefined

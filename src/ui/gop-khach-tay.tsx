@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { xepKhachGoiY } from '../core/goi-y-nhan-do.ts'
-import type { Khach } from '../core/khach.ts'
+import { vietHoaDau, type Khach } from '../core/khach.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { MucDungKhach } from '../core/muc-dung.ts'
 import { NutDong } from './co-ban.tsx'
@@ -17,7 +17,7 @@ export function GopKhachTay(props: {
   onDong: () => void
 }) {
   const { khach, goc, mucDung } = props
-  const [tim, setTim] = useState(goc.tenGoc)
+  const [tim, setTim] = useState(vietHoaDau(goc.tenGoc))
   const [ds, setDs] = useState<Khach[]>([])
   const [kia, setKia] = useState<Khach>()
   const [giuId, setGiuId] = useState('')
