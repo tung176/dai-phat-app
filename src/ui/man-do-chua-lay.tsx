@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { doChuaLay, docNguong, type NguongCanhBao } from '../core/danh-sach-phieu.ts'
+import { doChuaLay, docNguong, timPhieu, type NguongCanhBao } from '../core/danh-sach-phieu.ts'
 import type { Phieu } from '../core/types.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 
@@ -32,7 +32,11 @@ function luuNguong(n: NguongCanhBao): void {
  */
 export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong: HanhDongPhieu }) {
   const [nguong, setNguong] = useState<NguongCanhBao>(docNguongDaLuu)
-  const chuaLay = useMemo(() => doChuaLay(props.phieus, props.homNay, nguong), [props.phieus, props.homNay, nguong])
+  const [tim, setTim] = useState('')
+  const chuaLay = useMemo(
+    () => doChuaLay(timPhieu(props.phieus, { tuKhoa: tim }), props.homNay, nguong),
+    [props.phieus, props.homNay, nguong, tim],
+  )
 
   const phanTrang = useTrang()
   const t = phanTrang.tinh(chuaLay.length)
@@ -48,6 +52,18 @@ export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong:
   return (
     <section className="mds" aria-label="Đồ chưa lấy">
       <h2>Đồ chưa lấy ({chuaLay.length})</h2>
+      <label className="o-tim">
+        Tìm tên, số điện thoại, vị trí, dịch vụ
+        <input
+          type="search"
+          value={tim}
+          autoComplete="off"
+          onChange={(e) => {
+            setTim(e.target.value)
+            phanTrang.veDau()
+          }}
+        />
+      </label>
       <div className="mds-nguong">
         <label>
           Cảnh báo chưa tính tiền quá (ngày)
@@ -71,7 +87,7 @@ export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong:
         </label>
       </div>
       {chuaLay.length === 0 ? (
-        <p>Không có đồ nào còn ở tiệm.</p>
+        <p>{tim.trim() ? 'Không có phiếu nào khớp.' : 'Không có đồ nào còn ở tiệm.'}</p>
       ) : (
         <ul className="ds">
           {chuaLay.slice(t.tu, t.den).map(({ phieu, soNgay, quaNguong }) => (

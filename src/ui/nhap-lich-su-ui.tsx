@@ -4,6 +4,7 @@ import { docGoi, type GoiNhapLichSu } from '../core/kiotviet-goi.ts'
 import type { BanKiemTra, DichVuNhapLichSu, KetQuaNhap } from '../core/nhap-lich-su.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { useNguongChenh } from './bang-gia-dung.ts'
+import { NutDong } from './co-ban.tsx'
 import { hienTien } from './dinh-dang.ts'
 import './nhap-lich-su.css'
 
@@ -162,6 +163,7 @@ export function ManNhapLichSu({ nhapLichSu, bangGia, onDoi }: ManNhapLichSuProps
   const [loi, setLoi] = useState('')
   const [dangNhap, setDangNhap] = useState(false)
   const [xacNhan, setXacNhan] = useState(false)
+  const [lanChon, setLanChon] = useState(0)
 
   // Bản kiểm tra tính lại theo kho hiện tại: sau khi nhập thì số "đã có" cập nhật.
   useEffect(() => {
@@ -217,6 +219,7 @@ export function ManNhapLichSu({ nhapLichSu, bangGia, onDoi }: ManNhapLichSuProps
       <label className="nls-file">
         File gói nhập lịch sử (.json)
         <input
+          key={lanChon}
           type="file"
           accept=".json,application/json"
           aria-label="File gói nhập lịch sử"
@@ -229,7 +232,16 @@ export function ManNhapLichSu({ nhapLichSu, bangGia, onDoi }: ManNhapLichSuProps
         </p>
       )}
       {goi && kt && (
-        <>
+        <div className="khung-dong">
+          {!dangNhap && (
+            <NutDong
+              nhan="Bỏ file đã chọn"
+              onDong={() => {
+                void chonFile(undefined)
+                setLanChon((n) => n + 1)
+              }}
+            />
+          )}
           <p>
             File: <strong>{tenFile}</strong>
           </p>
@@ -245,7 +257,7 @@ export function ManNhapLichSu({ nhapLichSu, bangGia, onDoi }: ManNhapLichSuProps
               </button>
             </div>
           )}
-        </>
+        </div>
       )}
       {ketQua && (
         <p role="status" className="nls-xong">

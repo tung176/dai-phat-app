@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { laMoTaTuBangGia, moTaTheoDong } from '../core/dong-nhan-do.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import type { Phieu } from '../core/types.ts'
 import { BangDongTien } from './chon-dich-vu.tsx'
+import { NutDong } from './co-ban.tsx'
+import { escDong } from './dung-co-ban.ts'
 import { formTienTuPhieu, tinhFormTien, type FormTien } from './form-tien.ts'
 
 export interface FormChotTienProps {
@@ -17,6 +19,13 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
   const [form, setForm] = useState<FormTien>()
   const [loi, setLoi] = useState('')
   const [dangGhi, setDangGhi] = useState(false)
+  const khung = useRef<HTMLFieldSetElement>(null)
+  const dangMo = form !== undefined
+
+  // Mở khung thì đặt con trỏ vào ô số đầu tiên.
+  useEffect(() => {
+    if (dangMo) khung.current?.querySelector<HTMLInputElement>('input:not([type="search"])')?.focus()
+  }, [dangMo])
 
   function moHoacDong() {
     setLoi('')
@@ -58,8 +67,9 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
         Chốt tiền
       </button>
       {form && (
-        <fieldset className="chi-tiet">
+        <fieldset className="chi-tiet" ref={khung} onKeyDown={escDong(moHoacDong)}>
           <legend>Xác nhận {phieu.khach.ten}</legend>
+          <NutDong nhan="Đóng khung chốt tiền" onDong={moHoacDong} />
           <BangDongTien
             bangGia={bangGia}
             form={form}

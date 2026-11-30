@@ -7,6 +7,8 @@ import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { ChonDichVuNhan } from './chon-dich-vu.tsx'
+import { NutDong } from './co-ban.tsx'
+import { useDangGhi } from './dung-co-ban.ts'
 import { docNgay, hienNgay, homNayIso } from './dinh-dang.ts'
 import { sangDichVuNhan, type DongNhan } from './form-tien.ts'
 
@@ -36,6 +38,7 @@ export function FormNhanDo(props: {
   const [ghiChu, setGhiChu] = useState('')
   const [loiForm, setLoiForm] = useState('')
   const [lan, setLan] = useState(0)
+  const [dangGhi, ghi] = useDangGhi()
   const dangTim = ten.trim() !== '' && !chon
   const ketQuaHien = dangTim ? xepKhachGoiY(ketQua, ten) : []
   const hienGoiY = moGoiY && dangTim
@@ -78,8 +81,7 @@ export function FormNhanDo(props: {
     setLoiForm('')
   }
 
-  async function gui(e: FormEvent) {
-    e.preventDefault()
+  async function gui() {
     const iso = docNgay(ngay)
     if (!iso) {
       setLoiForm('Ngày nhận cần theo dạng dd/mm/yyyy.')
@@ -131,7 +133,14 @@ export function FormNhanDo(props: {
   }
 
   return (
-    <form onSubmit={(e) => void gui(e)} className="form form-nhan-do" aria-label="Nhận đồ">
+    <form
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        void ghi(gui)
+      }}
+      className="form form-nhan-do"
+      aria-label="Nhận đồ"
+    >
       <h2>Nhận đồ</h2>
 
       <fieldset className="chon-khach">
@@ -149,16 +158,23 @@ export function FormNhanDo(props: {
               value={ten}
               autoComplete="off"
               onFocus={() => setMoGoiY(true)}
+              onClick={() => setMoGoiY(true)}
               onChange={(e) => doiTen(e.target.value)}
               onKeyDown={(e) => {
                 // Enter không chọn hộ khách và cũng không gửi phiếu từ ô này.
                 if (e.key === 'Enter') e.preventDefault()
-                if (e.key === 'Escape') setMoGoiY(false)
+                if (e.key === 'Escape' && hienGoiY) {
+                  e.preventDefault()
+                  setMoGoiY(false)
+                }
               }}
             />
           </label>
           {hienGoiY && (ketQuaHien.length > 0 || !laChuoiSo(ten)) && (
             <ul className="tim-dv-ds" aria-label="Khách gợi ý">
+              <li className="tim-dv-dong">
+                <NutDong nhan="Đóng gợi ý khách" onDong={() => setMoGoiY(false)} />
+              </li>
               {ketQuaHien.slice(0, TOI_DA_HIEN).map((k) => (
                 <li key={k.id}>
                   <button type="button" onClick={() => dungKhach(k)}>
@@ -236,7 +252,9 @@ export function FormNhanDo(props: {
           {loiForm}
         </p>
       )}
-      <button type="submit">Nhận đồ</button>
+      <button type="submit" disabled={dangGhi}>
+        {dangGhi ? 'Đang ghi…' : 'Nhận đồ'}
+      </button>
     </form>
   )
 }

@@ -6,26 +6,37 @@ import { hienNgay } from './dinh-dang.ts'
 import { GoiYGop } from './goi-y-gop-ui.tsx'
 import { useTrang } from './dung-trang.ts'
 import { PhanTrang } from './phan-trang.tsx'
+import { NutDong, ThongBaoNoi } from './co-ban.tsx'
+import { escDong, useDangGhi } from './dung-co-ban.ts'
+import './khach.css'
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
 }
 
+type TabKhach = 'tat-ca' | 'thieu-so' | 'goi-y' | 'nhat-ky'
+
 export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
   const { khach, onDoi } = props
   const [ds, setDs] = useState<Khach[]>([])
+  const [tong, setTong] = useState(0)
   const [canBoSung, setCanBoSung] = useState<Khach[]>([])
   const [goiY, setGoiY] = useState<GoiYGopTheoCum>({ canXem: [], itKhaNangTrung: [] })
   const [nhatKy, setNhatKy] = useState<NhatKyGop[]>([])
   const [tim, setTim] = useState('')
+  const [tab, setTab] = useState<TabKhach>('tat-ca')
+  const [moThem, setMoThem] = useState(false)
+  const [dangSua, setDangSua] = useState<string>()
   const [loi, setLoi] = useState('')
   const [thongBao, setThongBao] = useState('')
 
   const [lan, setLan] = useState(0)
-  const trangThieuSo = useTrang()
-  const trangKhach = useTrang()
-  const tThieu = trangThieuSo.tinh(canBoSung.length)
-  const tKhach = trangKhach.tinh(ds.length)
+  // Ô tìm dùng chung cho "Tất cả" và "Thiếu số".
+  const maThieu = new Set(canBoSung.map((k) => k.id))
+  const thieuHien = ds.filter((k) => maThieu.has(k.id))
+  const hien = tab === 'thieu-so' ? thieuHien : ds
+  const phanTrang = useTrang()
+  const t = phanTrang.tinh(hien.length)
 
   // Danh sách khách tải lại mỗi lần gõ tìm; gợi ý gộp và các mục khác chỉ tải lại khi dữ liệu đổi (không tính lại mỗi phím).
   useEffect(() => {
@@ -40,26 +51,32 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
 
   useEffect(() => {
     let huy = false
-    void Promise.all([khach.canBoSung(), khach.goiYGopTheoCum(), khach.nhatKyGop()]).then(([b, c, d]) => {
-      if (huy) return
-      setCanBoSung(b)
-      setGoiY(c)
-      setNhatKy(d)
-    })
+    void Promise.all([khach.canBoSung(), khach.goiYGopTheoCum(), khach.nhatKyGop(), khach.danhSach()]).then(
+      ([b, c, d, tatCa]) => {
+        if (huy) return
+        setCanBoSung(b)
+        setGoiY(c)
+        setNhatKy(d)
+        setTong(tatCa.length)
+      },
+    )
     return () => {
       huy = true
     }
   }, [khach, lan])
 
-  async function chay(viec: () => Promise<unknown>, tin?: string) {
+  async function chay(viec: () => Promise<unknown>, tin?: string): Promise<boolean> {
     try {
       await viec()
       setLoi('')
       setThongBao(tin ?? '')
       setLan((n) => n + 1)
       onDoi()
+      return true
     } catch (e) {
+      setThongBao('')
       setLoi(thongBaoLoi(e))
+      return false
     }
   }
 
@@ -74,98 +91,199 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
     )
   }
 
+  function doiTab(moi: TabKhach) {
+    setTab(moi)
+    setDangSua(undefined)
+    phanTrang.veDau()
+  }
+
+  const CAC_TAB: Array<[TabKhach, string]> = [
+    ['tat-ca', `Tất cả (${tong})`],
+    ['thieu-so', `Thiếu số (${canBoSung.length})`],
+    ['goi-y', `Gợi ý gộp (${goiY.canXem.length})`],
+    ['nhat-ky', `Nhật ký gộp (${nhatKy.length})`],
+  ]
+  const laDanhSach = tab === 'tat-ca' || tab === 'thieu-so'
+
   return (
-    <section aria-label="Khách">
-      {loi && (
-        <p role="alert" className="loi">
-          {loi}
-        </p>
+    <section aria-label="Khách" className="kh">
+      <div className="kh-dau">
+        <h2>Khách</h2>
+        <button type="button" aria-expanded={moThem} onClick={() => setMoThem(!moThem)}>
+          + Thêm khách
+        </button>
+      </div>
+
+      {moThem && (
+        <div className="kh-them khung-dong" onKeyDown={escDong(() => setMoThem(false))}>
+          <NutDong nhan="Đóng thêm khách" onDong={() => setMoThem(false)} />
+          <FormThemKhach khach={khach} onThem={(d) => chay(() => khach.them(d), `Đã thêm khách "${d.ten.trim()}".`)} />
+        </div>
       )}
-      {thongBao && <p role="status">{thongBao}</p>}
 
-      <FormThemKhach khach={khach} onThem={(d) => chay(() => khach.them(d))} />
-
-      <h2>Cần bổ sung số điện thoại ({canBoSung.length})</h2>
-      {canBoSung.length === 0 ? (
-        <p>Khách nào cũng có số dùng được.</p>
-      ) : (
-        <ul className="ds ds-cot ds-thieu-so">
-          {canBoSung.slice(tThieu.tu, tThieu.den).map((k) => (
-            <DongBoSung
-              key={k.id}
-              khach={k}
-              onLuu={(sdt) => chay(() => khach.capNhat(k.id, { soDienThoai: sdt }))}
-            />
-          ))}
-        </ul>
+      {laDanhSach && (
+        <label className="o-tim">
+          Tìm khách
+          <input
+            type="search"
+            value={tim}
+            placeholder="Tên, vị trí hoặc số điện thoại"
+            autoComplete="off"
+            onChange={(e) => {
+              setTim(e.target.value)
+              phanTrang.veDau()
+            }}
+          />
+        </label>
       )}
-      <PhanTrang t={tThieu} tong={canBoSung.length} donVi="khách thiếu số" />
 
-      <GoiYGop goiY={goiY} onGop={xacNhanGop} />
+      <nav className="loc" aria-label="Lọc khách">
+        {CAC_TAB.map(([ma, chu]) => (
+          <button key={ma} type="button" aria-pressed={tab === ma} onClick={() => doiTab(ma)}>
+            {chu}
+          </button>
+        ))}
+      </nav>
 
-      <h2>Danh sách khách ({ds.length})</h2>
-      <label>
-        Tìm theo tên, vị trí, số điện thoại
-        <input
-          value={tim}
-          onChange={(e) => {
-            setTim(e.target.value)
-            trangKhach.veDau()
-          }}
-        />
-      </label>
-      {ds.length === 0 ? (
-        <p>Không có khách nào.</p>
-      ) : (
-        <ul className="ds ds-cot ds-khach">
-          {ds.slice(tKhach.tu, tKhach.den).map((k) => (
-            <li key={k.id} className="phieu">
-              <div className="dau">
-                <strong>{k.tenHienThi}</strong>
-                <span className="nhan">{k.id}</span>
-              </div>
-              <div className="phu">
-                {k.soDienThoai ? k.soDienThoai : 'Chưa có số'}
-                {k.soDienThoai && !k.dungDuocSo && ' (số chưa đúng)'}
-              </div>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={k.dongYNhanTin === 'dong-y'}
-                  onChange={(e) => void chay(() => khach.datDongYNhanTin(k.id, e.target.checked))}
-                />{' '}
-                Đồng ý nhận tin {k.dongYNhanTin === 'chua-hoi' && '(chưa hỏi)'}
-              </label>
-            </li>
-          ))}
-        </ul>
+      {laDanhSach && (
+        <>
+          {hien.length === 0 ? (
+            <p>{tim.trim() ? 'Không có khách nào khớp.' : 'Không có khách nào.'}</p>
+          ) : (
+            <ul className="kh-ds">
+              {hien.slice(t.tu, t.den).map((k) => (
+                <DongKhach
+                  key={k.id}
+                  khach={k}
+                  thieuSo={tab === 'thieu-so'}
+                  dangSua={dangSua === k.id}
+                  onSua={(mo) => setDangSua(mo ? k.id : undefined)}
+                  onLuu={(d) => chay(() => khach.capNhat(k.id, d), 'Đã lưu thông tin khách.')}
+                  onDongY={(v) => void chay(() => khach.datDongYNhanTin(k.id, v))}
+                />
+              ))}
+            </ul>
+          )}
+          <PhanTrang t={t} tong={hien.length} donVi="khách" />
+        </>
       )}
-      <PhanTrang t={tKhach} tong={ds.length} donVi="khách" />
 
-      <h2>Nhật ký gộp</h2>
-      {nhatKy.length === 0 ? (
-        <p>Chưa gộp lần nào.</p>
-      ) : (
-        <ul className="ds">
-          {nhatKy.map((n) => (
-            <li key={n.id} className="phieu">
-              <div>
-                {hienNgay(n.ngay)}: gộp {n.gopVao.join(', ')} vào {n.giuLai}, chuyển {n.phieuDaChuyen.length} phiếu
-                {n.daHoanTac && ' (đã hoàn tác)'}
-              </div>
-              {!n.daHoanTac && (
-                <button
-                  type="button"
-                  onClick={() => void chay(() => khach.hoanTacGop(n.id), 'Đã hoàn tác lần gộp.')}
-                >
-                  Hoàn tác
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      {tab === 'goi-y' && <GoiYGop goiY={goiY} onGop={xacNhanGop} />}
+
+      {tab === 'nhat-ky' &&
+        (nhatKy.length === 0 ? (
+          <p>Chưa gộp lần nào.</p>
+        ) : (
+          <ul className="ds">
+            {nhatKy.map((n) => (
+              <li key={n.id} className="phieu">
+                <div>
+                  {hienNgay(n.ngay)}: gộp {n.gopVao.join(', ')} vào {n.giuLai}, chuyển {n.phieuDaChuyen.length} phiếu
+                  {n.daHoanTac && ' (đã hoàn tác)'}
+                </div>
+                {!n.daHoanTac && (
+                  <button
+                    type="button"
+                    onClick={() => void chay(() => khach.hoanTacGop(n.id), 'Đã hoàn tác lần gộp.')}
+                  >
+                    Hoàn tác
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ))}
+
+      <ThongBaoNoi
+        loi={loi}
+        tin={thongBao}
+        onDong={() => {
+          setLoi('')
+          setThongBao('')
+        }}
+      />
     </section>
+  )
+}
+
+function DongKhach(props: {
+  khach: Khach
+  thieuSo: boolean
+  dangSua: boolean
+  onSua: (mo: boolean) => void
+  onLuu: (d: { ten?: string; viTri?: string; soDienThoai?: string }) => Promise<boolean>
+  onDongY: (v: boolean) => void
+}) {
+  const { khach: k } = props
+  return (
+    <li>
+      <strong className="kh-ten">{k.tenHienThi}</strong>
+      {props.thieuSo ? (
+        <SoNhanh khach={k} onLuu={(soDienThoai) => props.onLuu({ soDienThoai })} />
+      ) : (
+        <span className="kh-sdt">
+          {k.soDienThoai ? k.soDienThoai : 'Chưa có số'}
+          {k.soDienThoai && !k.dungDuocSo && ' (số chưa đúng)'}
+        </span>
+      )}
+      <label className="kh-tick">
+        <input type="checkbox" checked={k.dongYNhanTin === 'dong-y'} onChange={(e) => props.onDongY(e.target.checked)} />
+        Đồng ý nhận tin {k.dongYNhanTin === 'chua-hoi' && '(chưa hỏi)'}
+      </label>
+      <button
+        type="button"
+        className="phu-nut"
+        aria-label={`Sửa ${k.tenHienThi}`}
+        aria-expanded={props.dangSua}
+        onClick={() => props.onSua(!props.dangSua)}
+      >
+        Sửa
+      </button>
+      {props.dangSua && <FormSuaKhach khach={k} onLuu={props.onLuu} onDong={() => props.onSua(false)} />}
+    </li>
+  )
+}
+
+function FormSuaKhach(props: {
+  khach: Khach
+  onLuu: (d: { ten: string; viTri: string; soDienThoai: string }) => Promise<boolean>
+  onDong: () => void
+}) {
+  const { khach: k } = props
+  const [ten, setTen] = useState(k.tenGoc)
+  const [viTri, setViTri] = useState(k.viTri ?? '')
+  const [sdt, setSdt] = useState(k.soDienThoai ?? '')
+  const [dangGhi, ghi] = useDangGhi()
+
+  return (
+    <form
+      className="kh-sua khung-dong"
+      aria-label={`Sửa khách ${k.tenHienThi}`}
+      onKeyDown={escDong(props.onDong)}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void ghi(async () => {
+          if (await props.onLuu({ ten, viTri, soDienThoai: sdt })) props.onDong()
+        })
+      }}
+    >
+      <NutDong nhan="Đóng sửa khách" onDong={props.onDong} />
+      <label>
+        Tên khách
+        <input value={ten} onChange={(e) => setTen(e.target.value)} autoFocus required />
+      </label>
+      <label>
+        Ghi chú vị trí
+        <input value={viTri} onChange={(e) => setViTri(e.target.value)} />
+      </label>
+      <label>
+        Số điện thoại
+        <input value={sdt} onChange={(e) => setSdt(e.target.value)} inputMode="tel" />
+      </label>
+      <button type="submit" disabled={dangGhi}>
+        {dangGhi ? 'Đang lưu…' : 'Lưu'}
+      </button>
+    </form>
   )
 }
 
@@ -175,11 +293,12 @@ interface DauVaoForm {
   soDienThoai?: string
 }
 
-function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => Promise<void> }) {
+function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => Promise<boolean> }) {
   const [ten, setTen] = useState('')
   const [viTri, setViTri] = useState('')
   const [sdt, setSdt] = useState('')
   const [giong, setGiong] = useState<Khach[]>([])
+  const [dangGhi, ghi] = useDangGhi()
 
   useEffect(() => {
     let huy = false
@@ -191,20 +310,23 @@ function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => P
     }
   }, [props.khach, ten])
 
-  async function gui(e: FormEvent) {
+  function gui(e: FormEvent) {
     e.preventDefault()
-    await props.onThem({ ten, viTri: viTri || undefined, soDienThoai: sdt || undefined })
-    setTen('')
-    setViTri('')
-    setSdt('')
+    void ghi(async () => {
+      // Lỗi thì giữ nguyên chữ đã gõ để sửa.
+      if (!(await props.onThem({ ten, viTri: viTri || undefined, soDienThoai: sdt || undefined }))) return
+      setTen('')
+      setViTri('')
+      setSdt('')
+    })
   }
 
   return (
-    <form onSubmit={(e) => void gui(e)} className="form" aria-label="Thêm khách">
+    <form onSubmit={gui} className="form" aria-label="Thêm khách">
       <h2>Thêm khách</h2>
       <label>
         Tên khách
-        <input value={ten} onChange={(e) => setTen(e.target.value)} required />
+        <input value={ten} onChange={(e) => setTen(e.target.value)} autoFocus required />
       </label>
       {giong.length > 0 && (
         <p role="note" className="phu">
@@ -219,34 +341,35 @@ function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => P
         Số điện thoại (không bắt buộc)
         <input value={sdt} onChange={(e) => setSdt(e.target.value)} inputMode="tel" />
       </label>
-      <button type="submit">Thêm khách</button>
+      <button type="submit" disabled={dangGhi}>
+        {dangGhi ? 'Đang thêm…' : 'Thêm khách'}
+      </button>
     </form>
   )
 }
 
-function DongBoSung(props: { khach: Khach; onLuu: (sdt: string) => Promise<void> }) {
+function SoNhanh(props: { khach: Khach; onLuu: (sdt: string) => Promise<boolean> }) {
   const [sdt, setSdt] = useState(props.khach.soDienThoai ?? '')
+  const [dangGhi, ghi] = useDangGhi()
   const { khach: k } = props
   return (
-    <li className="phieu">
-      <div>
-        <strong>{k.tenHienThi}</strong> · {k.soDienThoai ? `số chưa đúng: ${k.soDienThoai}` : 'thiếu số'}
-      </div>
-      <form
-        className="hang"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void props.onLuu(sdt)
-        }}
-      >
-        <input
-          aria-label={`Số điện thoại ${k.tenHienThi}`}
-          value={sdt}
-          onChange={(e) => setSdt(e.target.value)}
-          inputMode="tel"
-        />
-        <button type="submit">Lưu số</button>
-      </form>
-    </li>
+    <form
+      className="kh-nhanh"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (sdt.trim() !== '') void ghi(() => props.onLuu(sdt))
+      }}
+    >
+      <input
+        aria-label={`Số điện thoại ${k.tenHienThi}`}
+        placeholder={k.soDienThoai ? 'Số chưa đúng' : 'Thiếu số'}
+        value={sdt}
+        onChange={(e) => setSdt(e.target.value)}
+        inputMode="tel"
+      />
+      <button type="submit" disabled={dangGhi}>
+        Lưu số
+      </button>
+    </form>
   )
 }

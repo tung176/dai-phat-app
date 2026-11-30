@@ -14,6 +14,7 @@ import ManBaoCao from './ManBaoCao.tsx'
 import { useBangGia } from './bang-gia-dung.ts'
 import { ManNhapLichSu } from './nhap-lich-su-ui.tsx'
 import { ManPhieu } from './man-phieu.tsx'
+import { ThongBaoNoi } from './co-ban.tsx'
 import { ManDoChuaLay } from './man-do-chua-lay.tsx'
 import { ManBangGia } from './man-bang-gia.tsx'
 import type { HanhDongPhieu } from './dong-phieu-ui.tsx'
@@ -61,6 +62,7 @@ export default function App() {
   const [moKhac, setMoKhac] = useState(false)
   const [ds, setDs] = useState<Phieu[]>([])
   const [loi, setLoi] = useState('')
+  const [tin, setTin] = useState('')
   const [chuaXem, setChuaXem] = useState(0)
   const [congTac, setCongTac] = useState<CongTacChucNang>(CAI_DAT_MAC_DINH.congTac)
 
@@ -86,14 +88,16 @@ export default function App() {
   const trangThaiDongBo = useTrangThaiDongBo(kn, docLai)
 
   const chayThaoTac = useCallback(
-    async (viec: () => Promise<unknown>): Promise<boolean> => {
+    async (viec: () => Promise<unknown>, xong: string): Promise<boolean> => {
       try {
         await viec()
         setLoi('')
+        setTin(xong)
         setDs(await he.phieu.danhSach())
         await lamMoiGiamSat(he)
         return true
       } catch (e) {
+        setTin('')
         setLoi(thongBaoLoi(e))
         return false
       }
@@ -105,10 +109,11 @@ export default function App() {
     suaSai: he.suaSai,
     congTac,
     bangGia,
-    chay: chayThaoTac,
-    onChot: (id, tien, chiTiet, moTa) => chayThaoTac(() => dv.chotTien(id, tien, chiTiet, moTa)),
-    onTra: (id, ngay, pt) => chayThaoTac(() => dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt })),
-    onDong: (id, lyDo) => chayThaoTac(() => he.suaSai.huy(id, lyDo)),
+    chay: (viec) => chayThaoTac(viec, 'Đã lưu thay đổi.'),
+    onChot: (id, tien, chiTiet, moTa) =>
+      chayThaoTac(() => dv.chotTien(id, tien, chiTiet, moTa), 'Đã chốt tiền, phiếu chuyển sang Chờ trả khách.'),
+    onTra: (id, ngay, pt) => chayThaoTac(() => dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt }), 'Đã trả khách.'),
+    onDong: (id, lyDo) => chayThaoTac(() => he.suaSai.huy(id, lyDo), 'Đã đóng phiếu.'),
   }
 
   const soDoChuaLay = useMemo(
@@ -121,6 +126,7 @@ export default function App() {
   function chonMan(m: Man) {
     setMan(m)
     setLoi('')
+    setTin('')
     setMoKhac(false)
     window.scrollTo(0, 0)
   }
@@ -160,17 +166,22 @@ export default function App() {
         {MENU.map(nutMan)}
       </nav>
       <main className="khung-noi-dung">
-        {(man === 'phieu' || man === 'do-chua-lay') && loi && (
-          <p role="alert" className="loi">
-            {loi}
-          </p>
+        {(man === 'phieu' || man === 'do-chua-lay') && (
+          <ThongBaoNoi
+            loi={loi}
+            tin={tin}
+            onDong={() => {
+              setLoi('')
+              setTin('')
+            }}
+          />
         )}
         {man === 'phieu' && (
           <ManPhieu
             phieus={ds}
             khach={he.khach}
             hanhDong={hanhDong}
-            onNhan={(tao) => chayThaoTac(async () => dv.nhanDo(await tao()))}
+            onNhan={(tao) => chayThaoTac(async () => dv.nhanDo(await tao()), 'Đã nhận đồ.')}
           />
         )}
         {man === 'do-chua-lay' && <ManDoChuaLay phieus={ds} homNay={homNayIso()} hanhDong={hanhDong} />}

@@ -1,0 +1,18 @@
+.khung-dong { position: relative; }
+.khung button.nut-dong { background: #fff; color: #52606d; border: 1px solid #d5dbe1; width: 32px; height: 32px; min-height: 0; padding: 0; line-height: 1; font-size: 15px; font-weight: 700; border-radius: 6px; flex: 0 0 auto; }
+.khung button.nut-dong:hover { background: #fde8e6; color: #b42318; border-color: #f0b4ae; }
+/* Đặt ✕ ở góc trên phải của khung; khung chừa chỗ cho nút. */
+.khung .khung-dong > .nut-dong, .khung fieldset.chi-tiet > .nut-dong, .khung .sua-sai-hop > .nut-dong { position: absolute; top: 8px; right: 8px; z-index: 2; }
+fieldset.chi-tiet, .sua-sai-hop { position: relative; }
+fieldset.chi-tiet > .chon-dv { padding-top: 28px; }
+.sua-sai-hop > .loc { padding-right: 40px; }
+.khung-dong > .ly-do { padding-right: 40px; }
+.khung .tim-dv-ds li.tim-dv-dong { display: flex; justify-content: flex-end; }
+.thong-bao-noi { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px)); background: #0f4d24; color: #fff; padding: 10px 12px 10px 16px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.thong-bao-noi.la-loi { background: #8f1d14; }
+@media (max-width: 760px) { .thong-bao-noi { bottom: 140px; width: calc(100vw - 32px); justify-content: space-between; } }
+.o-tim { display: grid; gap: 4px; margin-bottom: 12px; }
+.o-tim input { width: 100%; }
+.xoa-loc { margin-bottom: 12px; }
+.nl-xuat { display: grid; padding-top: 44px; }
+.nl-ket-qua.khung-dong { padding-right: 48px; }

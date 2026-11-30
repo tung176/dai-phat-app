@@ -1,0 +1,15 @@
+.kh { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.kh-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kh-dau h2 { margin: 0; }
+.kh .o-tim, .kh .loc { margin-bottom: 0; }
+.kh-them { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; padding: 12px; }
+.kh-them .form { margin: 0; border: 0; padding: 0; padding-right: 40px; }
+.kh-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.kh-ds > li { background: #fff; border: 1px solid #d5dbe1; border-radius: 6px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.kh-ten { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.kh-sdt { flex: 0 1 190px; }
+.kh-tick { flex: 0 1 230px; display: flex; align-items: center; gap: 6px; }
+.kh-nhanh { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.kh-nhanh input { width: 170px; }
+.kh-sua { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; border-top: 1px solid #dfe2e7; padding: 10px 40px 2px 0; }
+.kh-sua label { display: grid; gap: 4px; flex: 1 1 180px; }

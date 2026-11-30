@@ -6,7 +6,7 @@ import { chuanHoaSoDienThoai, chuanHoaTen, type Khach } from './khach.ts'
  * Dịch vụ có ít nhất một từ gõ vào trùng đầu một từ trong tên (không dấu, không cần đúng thứ tự).
  * Khớp nhiều từ xếp trên; bằng nhau thì giữ thứ tự của bảng giá. Chưa gõ gì thì trả cả bảng.
  */
-export function goiYDichVu(bangGia: DichVu[], tuKhoa: string): DichVu[] {
+export function goiYDichVu<T extends DichVu>(bangGia: T[], tuKhoa: string): T[] {
   const q = chuanHoaTen(tuKhoa)
   if (q === '') return tuKhoa.trim() === '' ? bangGia : []
   const tuGo = [...new Set(q.split(' '))]

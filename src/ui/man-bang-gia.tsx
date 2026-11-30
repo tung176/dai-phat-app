@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { DichVuBangGia, MucToiThieu } from '../core/bang-gia-service.ts'
+import { goiYDichVu } from '../core/goi-y-nhan-do.ts'
 import type { BanGhiDichVu } from '../core/kho-dich-vu.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { OChinhNguong } from './nhap-lich-su-ui.tsx'
+import { NutDong, ThongBaoNoi } from './co-ban.tsx'
+import { escDong, useDangGhi } from './dung-co-ban.ts'
 import { hienTien } from './dinh-dang.ts'
 import { useTrang } from './dung-trang.ts'
 import { PhanTrang } from './phan-trang.tsx'
@@ -46,9 +49,9 @@ function FormDichVu(props: {
   const [kg, setKg] = useState(d?.toiThieu ? String(d.toiThieu.duoiKg) : '')
   const [tien, setTien] = useState(d?.toiThieu ? String(d.toiThieu.tien) : '')
   const [loi, setLoi] = useState('')
+  const [dangGhi, ghi] = useDangGhi()
 
-  async function gui(e: FormEvent) {
-    e.preventDefault()
+  async function gui() {
     let toiThieu: MucToiThieu | undefined
     if (kieu === 'kg') {
       const t = docToiThieu(kg, tien)
@@ -69,7 +72,16 @@ function FormDichVu(props: {
   }
 
   return (
-    <form className="bg-form" onSubmit={(e) => void gui(e)} aria-label={props.goi}>
+    <form
+      className={props.onBo ? 'bg-form khung-dong' : 'bg-form'}
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault()
+        void ghi(gui)
+      }}
+      onKeyDown={props.onBo ? escDong(props.onBo) : undefined}
+      aria-label={props.goi}
+    >
+      {props.onBo && <NutDong nhan="Đóng sửa dịch vụ" onDong={props.onBo} />}
       <label className="bg-rong">
         Tên dịch vụ
         <input value={ten} onChange={(e) => setTen(e.target.value)} required />
@@ -103,7 +115,9 @@ function FormDichVu(props: {
         </p>
       )}
       <div className="hang bg-rong">
-        <button type="submit">{props.goi}</button>
+        <button type="submit" disabled={dangGhi}>
+          {dangGhi ? 'Đang lưu…' : props.goi}
+        </button>
         {props.onBo && (
           <button type="button" className="phu-nut" onClick={props.onBo}>
             Bỏ qua
@@ -125,8 +139,10 @@ export function ManBangGia(props: {
   const [ds, setDs] = useState<BanGhiDichVu[]>([])
   const [dangSua, setDangSua] = useState<string>()
   const [moThem, setMoThem] = useState(false)
+  const [tim, setTim] = useState('')
+  const hien = goiYDichVu(ds, tim)
   const phanTrang = useTrang()
-  const t = phanTrang.tinh(ds.length)
+  const t = phanTrang.tinh(hien.length)
   const [loi, setLoi] = useState('')
   const [thongBao, setThongBao] = useState('')
   const [dangDay, setDangDay] = useState(false)
@@ -179,7 +195,8 @@ export function ManBangGia(props: {
         Chỉ chọn được dịch vụ đang dùng. Dịch vụ ngừng dùng vẫn giữ trong phiếu cũ.
       </p>
 
-      <div className="bg-khung" hidden={!moThem}>
+      <div className="bg-khung khung-dong" hidden={!moThem} onKeyDown={escDong(() => setMoThem(false))}>
+        <NutDong nhan="Đóng thêm dịch vụ" onDong={() => setMoThem(false)} />
         <h3>Thêm dịch vụ mới</h3>
         <FormDichVu
           goi="Thêm dịch vụ"
@@ -187,18 +204,26 @@ export function ManBangGia(props: {
         />
       </div>
 
-      {loi && (
-        <p role="alert" className="loi">
-          {loi}
-        </p>
-      )}
-      {thongBao && <p role="status">{thongBao}</p>}
+      <label className="o-tim">
+        Tìm dịch vụ
+        <input
+          type="search"
+          value={tim}
+          autoComplete="off"
+          onChange={(e) => {
+            setTim(e.target.value)
+            phanTrang.veDau()
+          }}
+        />
+      </label>
 
       {ds.length === 0 ? (
         <p>Chưa có dịch vụ nào. Thêm ở trên, hoặc nhập bảng giá từ KiotViet ở màn Nhập lịch sử.</p>
+      ) : hien.length === 0 ? (
+        <p>Không có dịch vụ nào khớp.</p>
       ) : (
         <ul className="bg-ds">
-          {ds.slice(t.tu, t.den).map((d) => (
+          {hien.slice(t.tu, t.den).map((d) => (
             <li key={d.id} className={d.dangDung ? undefined : 'bg-ngung'}>
               {dangSua === d.id ? (
                 <FormDichVu
@@ -265,7 +290,15 @@ export function ManBangGia(props: {
           ))}
         </ul>
       )}
-      <PhanTrang t={t} tong={ds.length} donVi="dịch vụ" />
+      <PhanTrang t={t} tong={hien.length} donVi="dịch vụ" />
+      <ThongBaoNoi
+        loi={loi}
+        tin={thongBao}
+        onDong={() => {
+          setLoi('')
+          setThongBao('')
+        }}
+      />
 
       <div className="bg-khung">
         <h3>Đồng bộ lên tab Dịch vụ</h3>

@@ -15,6 +15,7 @@ import type {
   QuyetDinhNhapLo,
 } from '../core/nhap-lo-service.ts'
 import { LoiNghiepVu } from '../core/types.ts'
+import { NutDong } from './co-ban.tsx'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import './nhap-lo.css'
 
@@ -385,7 +386,12 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
             Xuất bảng ra JSON
           </button>
         </div>
-        {xuat && <textarea aria-label="Bảng đối chiếu dạng JSON" rows={6} readOnly value={xuat} />}
+        {xuat && (
+          <div className="khung-dong nl-xuat">
+            <NutDong nhan="Đóng bản JSON" onDong={() => setXuat('')} />
+            <textarea aria-label="Bảng đối chiếu dạng JSON" rows={6} readOnly value={xuat} />
+          </div>
+        )}
       </div>
 
       <div className="nl-khung">
@@ -427,7 +433,8 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
           </>
         )}
         {ketQuaGhi && (
-          <div className="nl-ket-qua" role="status">
+          <div className="nl-ket-qua khung-dong" role="status">
+            <NutDong nhan="Đóng kết quả ghi" onDong={() => setKetQuaGhi(undefined)} />
             <strong>Kết quả ghi</strong>
             <ul>
               {ketQuaGhi.length === 0 && <li>Không có phiếu nào được ghi.</li>}

@@ -6,6 +6,8 @@ import type { DichVuSuaSai, XemLaiTuan } from '../core/sua-sai-service.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import { LoiNghiepVu, type Phieu, type PhuongThuc } from '../core/types.ts'
 import { BangDongTien, ChonDichVuNhan } from './chon-dich-vu.tsx'
+import { NutDong } from './co-ban.tsx'
+import { escDong, useDangGhi } from './dung-co-ban.ts'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { dongNhanTuMoTa, formTienTuPhieu, sangDichVuNhan, tinhFormTien, type DongNhan, type FormTien } from './form-tien.ts'
 import './sua-sai.css'
@@ -22,7 +24,10 @@ export function FormLyDo(props: {
   goi: string
   onXacNhan: (lyDo: string) => Promise<boolean>
   onDong?: () => void
+  /** Khung này đứng một mình thì có ✕ riêng; nằm trong khung đã có ✕ thì không. */
+  coNutDong?: boolean
 }) {
+  const [dangGhi, ghi] = useDangGhi()
   const [lyDo, setLyDo] = useState('')
   const [loi, setLoi] = useState('')
   async function gui(e: FormEvent) {
@@ -32,13 +37,15 @@ export function FormLyDo(props: {
       return
     }
     setLoi('')
-    if (await props.onXacNhan(lyDo)) props.onDong?.()
+    await ghi(async () => {
+      if (await props.onXacNhan(lyDo)) props.onDong?.()
+    })
   }
-  return (
+  const khung = (
     <form className="ly-do" onSubmit={(e) => void gui(e)}>
       <label>
         {props.nhan}
-        <input value={lyDo} onChange={(e) => setLyDo(e.target.value)} required />
+        <input value={lyDo} onChange={(e) => setLyDo(e.target.value)} autoFocus={props.coNutDong} required />
       </label>
       {loi && (
         <span role="alert" className="loi">
@@ -46,7 +53,9 @@ export function FormLyDo(props: {
         </span>
       )}
       <div className="hang">
-        <button type="submit">{props.goi}</button>
+        <button type="submit" disabled={dangGhi}>
+          {dangGhi ? 'Đang ghi…' : props.goi}
+        </button>
         {props.onDong && (
           <button type="button" className="phu-nut" onClick={props.onDong}>
             Bỏ qua
@@ -54,6 +63,14 @@ export function FormLyDo(props: {
         )}
       </div>
     </form>
+  )
+  const { onDong } = props
+  if (!props.coNutDong || !onDong) return khung
+  return (
+    <div className="ly-do khung-dong" onKeyDown={escDong(onDong)}>
+      <NutDong nhan="Đóng" onDong={onDong} />
+      {khung}
+    </div>
   )
 }
 
@@ -213,7 +230,8 @@ export function BangSuaSai(props: {
         Sửa / hủy
       </button>
       {mo && (
-        <div className="sua-sai-hop">
+        <div className="sua-sai-hop" onKeyDown={escDong(() => setMo(false))}>
+          <NutDong nhan="Đóng khung sửa" onDong={() => setMo(false)} />
           <nav className="loc" aria-label={`Chọn thao tác cho ${p.khach.ten}`}>
             {choPhep.map(([v, ten]) => (
               <button key={v} type="button" aria-pressed={viecDangChon === v} onClick={() => setViec(v)}>

@@ -139,6 +139,7 @@ export function DongPhieu(props: {
           <FormLyDo
             nhan="Lý do đóng phiếu (ví dụ: khách đã lấy đồ từ lâu, không còn đồ ở tiệm)"
             goi="Đóng phiếu"
+            coNutDong
             onXacNhan={(lyDo) => h.onDong(p.id, `Đóng phiếu: ${lyDo.trim()}`)}
             onDong={() => setDangDong(false)}
           />

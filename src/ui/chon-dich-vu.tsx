@@ -3,6 +3,7 @@ import type { DichVu } from '../core/bang-gia.ts'
 import { goiYTienTuKg } from '../core/dong-nhan-do.ts'
 import { goiYDichVu } from '../core/goi-y-nhan-do.ts'
 import { useNguongChenh } from './bang-gia-dung.ts'
+import { NutDong } from './co-ban.tsx'
 import { hienTien } from './dinh-dang.ts'
 import { docKg, docSo, doiDong, dongMoi, tinhFormTien, type DongNhan, type DongTien, type FormTien } from './form-tien.ts'
 import './chon-dich-vu.css'
@@ -37,12 +38,16 @@ export function OTimDichVu(props: { bangGia: DichVu[]; nhan: string; onChon: (d:
         value={tu}
         autoComplete="off"
         onFocus={() => setMo(true)}
+        onClick={() => setMo(true)}
         onChange={(e) => {
           setTu(e.target.value)
           setMo(true)
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') setMo(false)
+          if (e.key === 'Escape' && mo) {
+            e.preventDefault()
+            setMo(false)
+          }
           if (e.key !== 'Enter') return
           e.preventDefault()
           if (tu.trim() !== '' && khop[0]) chon(khop[0])
@@ -50,6 +55,9 @@ export function OTimDichVu(props: { bangGia: DichVu[]; nhan: string; onChon: (d:
       />
       {mo && (
         <ul className="tim-dv-ds" aria-label="Dịch vụ trong bảng giá">
+          <li className="tim-dv-dong">
+            <NutDong nhan="Đóng danh sách dịch vụ" onDong={() => setMo(false)} />
+          </li>
           {khop.map((d) => (
             <li key={d.ma}>
               <button type="button" onClick={() => chon(d)}>

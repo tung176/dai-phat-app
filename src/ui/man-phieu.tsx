@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAC_LOC_PHIEU, xemDanhSachPhieu, type LocPhieu } from '../core/danh-sach-phieu.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import type { Phieu } from '../core/types.ts'
+import { NutDong } from './co-ban.tsx'
+import { escDong } from './dung-co-ban.ts'
 import { docNgay } from './dinh-dang.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 import { FormNhanDo } from './form-nhan-do.tsx'
@@ -24,6 +26,23 @@ export function ManPhieu(props: {
   const [tuKhoa, setTuKhoa] = useState('')
   const [tuNgay, setTuNgay] = useState('')
   const [denNgay, setDenNgay] = useState('')
+  const khungForm = useRef<HTMLDivElement>(null)
+
+  // Mở form thì đặt con trỏ vào ô đầu và cuộn lên để thấy form.
+  useEffect(() => {
+    if (!moForm) return
+    khungForm.current?.querySelector('input')?.focus()
+    window.scrollTo(0, 0)
+  }, [moForm])
+
+  const dangLoc = tuKhoa !== '' || tuNgay !== '' || denNgay !== ''
+
+  function xoaLoc() {
+    setTuKhoa('')
+    setTuNgay('')
+    setDenNgay('')
+    phanTrang.veDau()
+  }
 
   const tu = tuNgay.trim() ? docNgay(tuNgay) : undefined
   const den = denNgay.trim() ? docNgay(denNgay) : undefined
@@ -49,7 +68,8 @@ export function ManPhieu(props: {
 
   return (
     <div className="man-phieu">
-      <div className="khung-form" hidden={!moForm}>
+      <div className="khung-form khung-dong" ref={khungForm} hidden={!moForm} onKeyDown={escDong(() => setMoForm(false))}>
+        <NutDong nhan="Đóng nhận đồ" onDong={() => setMoForm(false)} />
         <FormNhanDo khach={props.khach} bangGia={props.hanhDong.bangGia} onNhan={props.onNhan} />
       </div>
       <button
@@ -73,7 +93,7 @@ export function ManPhieu(props: {
         </div>
         <div className="mds-tim">
           <label>
-            Tìm theo tên khách hoặc ghi chú vị trí
+            Tìm tên, số điện thoại, vị trí, dịch vụ
             <input type="search" value={tuKhoa} onChange={(e) => doiTim(setTuKhoa, e.target.value)} />
           </label>
           <label>
@@ -85,6 +105,11 @@ export function ManPhieu(props: {
             <input value={denNgay} onChange={(e) => doiTim(setDenNgay, e.target.value)} inputMode="numeric" />
           </label>
         </div>
+        {dangLoc && (
+          <button type="button" className="phu-nut xoa-loc" onClick={xoaLoc}>
+            ✕ Xóa lọc
+          </button>
+        )}
         {loiNgay && (
           <p role="alert" className="loi">
             Ngày cần theo dạng dd/mm/yyyy; ô sai bị bỏ qua.
