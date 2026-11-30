@@ -97,6 +97,12 @@ export function taoDichVuThat(): KetNoiSheets {
     const luu = taoLuuCauHinh(localStorage)
     const kho = taoHeKhoSheets({
       cauHinh: () => luu.doc(),
+      // Web Locks: các tab cùng địa chỉ thay nhau đồng bộ. Trình duyệt quá cũ không có thì chạy như trước.
+      khoa: navigator.locks
+        ? async (viec) => {
+            await navigator.locks.request('giat-la-dong-bo', viec)
+          }
+        : undefined,
       bangDem: {
         phieu: taoBangDemIndexedDb<BanGhiPhieu>('giat-la-dem-phieu'),
         khach: taoBangDemIndexedDb<BanGhiKhach>('giat-la-dem-khach'),

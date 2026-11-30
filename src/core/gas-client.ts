@@ -41,22 +41,27 @@ export async function goiAppsScript<T extends object>(
       signal: dieuKhien.signal,
     })
   } catch (e) {
+    clearTimeout(hen)
     throw new LoiDongBo(
       'mang',
       (e as Error)?.name === 'AbortError' ? 'Quá lâu không thấy phản hồi.' : 'Không kết nối được.',
     )
-  } finally {
-    clearTimeout(hen)
   }
-  if (!res.ok) throw new LoiDongBo('mang', 'Máy chủ chưa trả lời được.')
+  if (!res.ok) {
+    clearTimeout(hen)
+    throw new LoiDongBo('mang', 'Máy chủ chưa trả lời được.')
+  }
   let du: { ok?: boolean; error?: unknown }
   try {
     du = (await res.json()) as typeof du
   } catch {
+    if (dieuKhien.signal.aborted) throw new LoiDongBo('mang', 'Quá lâu không thấy phản hồi.')
     throw new LoiDongBo(
       'mang',
       'Phản hồi lạ. Địa chỉ có thể sai, hoặc lúc triển khai chưa chọn quyền truy cập "Bất kỳ ai".',
     )
+  } finally {
+    clearTimeout(hen)
   }
   if (!du.ok) throw new LoiDongBo('tu-choi', typeof du.error === 'string' ? du.error : 'Apps Script báo lỗi.')
   return du as T

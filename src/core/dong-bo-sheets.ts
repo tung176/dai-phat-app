@@ -60,6 +60,11 @@ export interface TuyChonDongBo {
   /** Mặc định true: ghi xong tự đồng bộ ngầm. */
   tuDong?: boolean
   bayGio?: () => number
+  /**
+   * Khóa dùng chung giữa mọi tab của app (cùng dùng một kho trong trình duyệt): mỗi lúc chỉ một tab được đồng bộ.
+   * Thiếu khóa thì tab này có thể đem bản kéo đã cũ đè lên thay đổi tab kia vừa gửi xong. Mặc định: không khóa.
+   */
+  khoa?: (viec: () => Promise<void>) => Promise<void>
 }
 
 const CO_MOT_LAN_GUI = 200
@@ -98,7 +103,10 @@ export function taoDongBoSheets(tuy: TuyChonDongBo): DongBoSheets {
       datTrangThai({ kieu: 'chua-cai-dat', thongBao: undefined })
       return
     }
-    datTrangThai({ kieu: 'dang-gui', thongBao: undefined })
+    // Đã đồng bộ rồi và không còn gì chờ gửi thì lượt này chỉ tải bản mới ngầm: giữ nguyên chữ "đã đồng bộ".
+    if (trangThai.kieu !== 'da-dong-bo' || trangThai.choGui > 0) {
+      datTrangThai({ kieu: 'dang-gui', thongBao: undefined })
+    }
     try {
       for (const b of cacBang) await b.gui(cauHinh, bayGio())
       // Kéo hết về trước rồi mới áp vào bản đệm, để lỗi giữa chừng không để dữ liệu nửa cũ nửa mới.
@@ -121,10 +129,22 @@ export function taoDongBoSheets(tuy: TuyChonDongBo): DongBoSheets {
   }
 
   // Xếp hàng: mỗi lượt đồng bộ chạy sau lượt trước, không bao giờ hai lượt cùng lúc.
+  // Chỉ cần tối đa một lượt đang đợi: lượt đó sẽ gửi mọi thứ được ghi trước lúc nó bắt đầu.
+  const khoa = tuy.khoa ?? ((viec: () => Promise<void>) => viec())
   let hang: Promise<void> = Promise.resolve()
+  let dangDoi: Promise<void> | undefined
   function dongBo(): Promise<void> {
-    const lan = hang.then(chayDongBo)
-    hang = lan.catch(() => {})
+    if (dangDoi) return dangDoi
+    const lan = hang.then(() =>
+      khoa(() => {
+        dangDoi = undefined
+        return chayDongBo()
+      }),
+    )
+    dangDoi = lan
+    hang = lan.catch(() => {
+      if (dangDoi === lan) dangDoi = undefined
+    })
     return lan
   }
 
