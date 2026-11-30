@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { DichVu } from '../core/bang-gia.ts'
 import {
   docBangDoiChieu,
   xuatBangDoiChieu,
@@ -16,6 +18,14 @@ import type {
 } from '../core/nhap-lo-service.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { NutDong } from './co-ban.tsx'
+import { khongCanDichVu, kiemTraThe, useBanNhap } from './dung-ban-nhap.ts'
+import { useDangGhi } from './dung-co-ban.ts'
+import { TheDichVu } from './the-dich-vu.tsx'
+import { SoSanhTrung } from './so-sanh-trung.tsx'
+import { laDoiSoKhach } from '../core/goi-y-nhan-do.ts'
+import { khachChonSan } from '../core/khach-chon-san.ts'
+import { useAnhSo } from './dung-anh-so.ts'
+import { KhungAnhSo } from './khung-anh-so.tsx'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import './nhap-lo.css'
 
@@ -26,6 +36,7 @@ const TEN_LOAI: Record<LoaiPhieuDuKien, string> = {
   'can-hoi': 'Cần hỏi, chưa ghi',
   'bo-qua': 'Bỏ qua (đã có trong KiotViet)',
   'da-nhap': 'Đã nhập trước đó',
+  trung: 'Đã xác nhận trùng, không ghi',
 }
 
 function bangTrong(): BangDoiChieu {
@@ -100,6 +111,7 @@ function DongBang(props: {
     <li className="nl-dong">
       <O nhan="Khách" gia={d.khach} vang={vang('khach')} doc={() => true} onDoi={(v) => sua('khach', { khach: v.trim() })} />
       <O nhan="Ghi chú vị trí" gia={d.viTri ?? ''} vang={vang('viTri')} doc={() => true} onDoi={(v) => sua('viTri', { viTri: v.trim() || undefined })} />
+      <O nhan="Số điện thoại" gia={d.soDienThoai ?? ''} vang={vang('soDienThoai')} inputMode="numeric" doc={() => true} onDoi={(v) => sua('soDienThoai', { soDienThoai: v.trim() || undefined })} />
       <O nhan="Mô tả" gia={d.moTa} vang={vang('moTa')} doc={() => true} onDoi={(v) => sua('moTa', { moTa: v.trim() })} rong />
       <O
         nhan="Tiền (đ)"
@@ -137,22 +149,48 @@ function PhieuXemTruoc(props: {
   p: PhieuDuKien
   quyetDinh: QuyetDinhNhapLo
   datQuyetDinh: (f: (q: QuyetDinhNhapLo) => QuyetDinhNhapLo) => void
+  /** Ô tick OK; undefined khi thẻ không thuộc loại sẽ ghi. */
+  tick?: { dat: boolean; duocTick: boolean; doi: (v: boolean) => void }
+  dongKhac?: PhieuDuKien
+  /** Lý do chưa tick được (ngoài các lý do dữ liệu sổ đã hiện). */
+  chan: string[]
+  dichVu?: ReactNode
+  dongSo: ReactNode
 }) {
   const { p } = props
   const chonKhach = p.khach.chon === undefined ? '' : p.khach.chon === 'moi' ? 'moi' : p.khach.chon.khachId
   const chonGhep = p.ghep?.chon === undefined ? '' : p.ghep.chon === 'tao-moi' ? 'tao-moi' : p.ghep.chon.phieuId
   const khachCan = p.khach.goiY.length > 0
+  const tr = p.trung
+  const choChonTrung = tr !== undefined && tr.chon === undefined
+  // Đang chờ chọn, bỏ qua hoặc cập nhật phiếu cũ thì không cần hỏi về khách.
+  const taoMoiDuoc = !tr || tr.chon === 'van-nhap'
   return (
-    <li className={`nl-pk nl-loai-${p.loai} ${p.sanSang ? 'nl-san-sang' : ''}`}>
+    <li className={`nl-pk nl-loai-${p.loai} ${props.tick?.duocTick ? 'nl-san-sang' : ''}${props.tick?.dat ? ' nl-da-tick' : ''}`}>
       <div className="nl-pk-dau">
+        {props.tick && (
+          <label className="the-ok">
+            <input
+              type="checkbox"
+              checked={props.tick.dat}
+              disabled={!props.tick.duocTick}
+              aria-label={`OK dòng ${p.maDong.join(', ')}`}
+              onChange={(e) => props.tick!.doi(e.target.checked)}
+            />
+            OK
+          </label>
+        )}
         <strong>
           {p.khach.ten || '(thiếu tên)'}
           {p.khach.viTri ? ` (${p.khach.viTri})` : ''}
         </strong>
-        <span className="nl-the">{TEN_LOAI[p.loai]}</span>
+        <span className="nl-the">
+          {choChonTrung ? 'Nghi trùng, chờ anh xác nhận' : p.capNhatPhieu ? 'Cập nhật phiếu cũ' : TEN_LOAI[p.loai]}
+        </span>
       </div>
       <div className="nl-pk-phu">
         Dòng {p.maDong.join(', ')} · {p.moTa || '(thiếu mô tả)'} · nhận {hienNgay(p.ngayNhan) || '?'}
+        {p.khach.soDienThoai && ` · ${p.khach.soDienThoai}`}
         {p.tien !== undefined && ` · ${hienTien(p.tien)}`}
         {p.ngayTra && p.phuongThuc && ` · trả ${hienNgay(p.ngayTra)} (${p.phuongThuc === 'tien-mat' ? 'tiền mặt' : 'chuyển khoản'})`}
       </div>
@@ -166,6 +204,18 @@ function PhieuXemTruoc(props: {
           {l}
         </p>
       ))}
+      <SoSanhTrung
+        p={p}
+        dongKhac={props.dongKhac}
+        onChon={(chon) =>
+          props.datQuyetDinh((q) => {
+            const trung = { ...q.trung }
+            if (chon) trung[p.khoa] = chon
+            else delete trung[p.khoa]
+            return { ...q, trung }
+          })
+        }
+      />
       {p.loai === 'bo-qua' && <p className="nl-canh-bao">{p.trungVoi ? `Trùng phiếu ${p.trungVoi} đã có trong kho.` : 'Không ghi, dữ liệu này đã có trong KiotViet.'}</p>}
       {p.loai === 'da-nhap' && <p className="nl-canh-bao">Đã tạo phiếu {p.phieuDaCo} từ lần nhập trước, không tạo lại.</p>}
       {p.ghep && !p.ghep.tiepTuc && (
@@ -195,7 +245,7 @@ function PhieuXemTruoc(props: {
         </label>
       )}
       {p.ghep?.tiepTuc && <p className="nl-canh-bao">Phiếu {p.ghep.ungVien[0]?.phieuId} nhập dở từ lần trước, sẽ làm nốt.</p>}
-      {khachCan && (p.loai === 'tam' || p.loai === 'cho-tra' || p.loai === 'da-tra') && !(typeof p.ghep?.chon === 'object') && (
+      {taoMoiDuoc && khachCan && (p.loai === 'tam' || p.loai === 'cho-tra' || p.loai === 'da-tra') && !(typeof p.ghep?.chon === 'object') && (
         <label>
           <span className="nl-nhan">Khách này là ai? (xác nhận từng tên)</span>
           <select
@@ -220,36 +270,120 @@ function PhieuXemTruoc(props: {
           </select>
         </label>
       )}
-      {p.loai !== 'bo-qua' && p.loai !== 'da-nhap' && !khachCan && p.loai !== 'can-hoi' && !p.ghep && (
+      {taoMoiDuoc && p.loai !== 'bo-qua' && p.loai !== 'da-nhap' && p.loai !== 'trung' && !khachCan && p.loai !== 'can-hoi' && !p.ghep && (
         <p className="nl-canh-bao">Khách mới, chưa trùng ai.</p>
       )}
+      {(() => {
+        const chonId = typeof p.khach.chon === 'object' ? p.khach.chon.khachId : undefined
+        const cu = p.khach.goiY.find((k) => k.id === chonId)
+        if (!cu || !p.khach.soDienThoai || !laDoiSoKhach(cu, p.khach.soDienThoai)) return null
+        return (
+          <label className="nl-duyet">
+            <input
+              type="checkbox"
+              checked={props.quyetDinh.capNhatSo?.[p.khoa] === true}
+              onChange={(e) =>
+                props.datQuyetDinh((q) => ({ ...q, capNhatSo: { ...q.capNhatSo, [p.khoa]: e.target.checked } }))
+              }
+            />
+            Cập nhật số cho khách (đang lưu {cu.soDienThoai})
+          </label>
+        )
+      })()}
+      {props.dichVu}
+      {props.chan.map((l) => (
+        <p key={l} className="nl-hoi">
+          {l}
+        </p>
+      ))}
+      {props.dongSo}
     </li>
   )
 }
+
+function SuaDuLieuSo(props: { moSan: boolean; children: ReactNode }) {
+  const [mo, setMo] = useState(props.moSan)
+  return (
+    <div className="the-so">
+      <button type="button" className="nl-phu" aria-expanded={mo} onClick={() => setMo(!mo)}>
+        {mo ? 'Đóng dữ liệu sổ' : 'Sửa dữ liệu sổ'}
+      </button>
+      {mo && <ul className="nl-bang">{props.children}</ul>}
+    </div>
+  )
+}
+
+type LocThe = 'tat-ca' | 'nghi-trung' | 'can-xu-ly' | 'co-the-tick' | 'da-tick' | 'khong-ghi'
+
+const KHONG_GHI: LoaiPhieuDuKien[] = ['bo-qua', 'da-nhap', 'trung']
+
+let nhapDaGiu: { bang: BangDoiChieu; quyetDinh: QuyetDinhNhapLo } | undefined
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
 }
 
 /** Màn nhập lô từ sổ: dán hoặc chọn bảng đối chiếu (hoặc gõ tay), xem trước, xác nhận, rồi mới ghi. */
-export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
-  const { nhapLo } = props
+export function ManNhapLo(props: { nhapLo: DichVuNhapLo; bangGia: DichVu[]; onDoi?: () => void }) {
+  const { nhapLo, bangGia } = props
   const [nguon, setNguon] = useState('')
-  const [bang, setBang] = useState<BangDoiChieu>(bangTrong)
-  const [quyetDinh, setQuyetDinh] = useState<QuyetDinhNhapLo>({})
+  const [bang, setBang] = useState<BangDoiChieu>(() => nhapDaGiu?.bang ?? bangTrong())
+  const [quyetDinh, setQuyetDinh] = useState<QuyetDinhNhapLo>(() => nhapDaGiu?.quyetDinh ?? {})
+  useEffect(() => {
+    nhapDaGiu = { bang, quyetDinh }
+  }, [bang, quyetDinh])
+  const nhap = useBanNhap(bangGia)
+  const [loc, setLoc] = useState<LocThe>('tat-ca')
+  const [dangGhi, ghiMotLan] = useDangGhi()
+  const khachDaChonSan = useRef(new Set<string>())
   const [kq, setKq] = useState<KetQuaXemTruoc>()
   const [canhBaoDoc, setCanhBaoDoc] = useState<string[]>([])
   const [loi, setLoi] = useState('')
-  const [daDuyet, setDaDuyet] = useState(false)
   const [ketQuaGhi, setKetQuaGhi] = useState<KetQuaGhiPhieu[]>()
   const [xuat, setXuat] = useState('')
+  const anh = useAnhSo()
+  const [anKhungAnh, setAnKhungAnh] = useState(false)
+  const [dangTha, setDangTha] = useState(false)
+  const coAnhMo = anh.ds.length > 0 && !anKhungAnh
+  const themAnh = anh.them
+
+  const nhanAnh = useCallback(
+    (files: Iterable<File>) => {
+      themAnh(files)
+      setAnKhungAnh(false)
+    },
+    [themAnh],
+  )
+
+  // Dán ảnh bằng Ctrl+V; dán chữ vào ô nhập vẫn như thường.
+  useEffect(() => {
+    const dan = (e: ClipboardEvent) => {
+      const ds = [...(e.clipboardData?.files ?? [])].filter((x) => x.type.startsWith('image/'))
+      if (ds.length === 0) return
+      e.preventDefault()
+      nhanAnh(ds)
+    }
+    window.addEventListener('paste', dan)
+    return () => window.removeEventListener('paste', dan)
+  }, [nhanAnh])
 
   useEffect(() => {
     let huy = false
     nhapLo
       .xemTruoc(bang, quyetDinh)
       .then((r) => {
-        if (!huy) setKq(r)
+        if (huy) return
+        setKq(r)
+        // Tên khớp đúng một khách cũ thì chọn sẵn (một lần; người duyệt đổi thì giữ theo người duyệt).
+        const them: NonNullable<QuyetDinhNhapLo['khach']> = {}
+        for (const p of r.phieu) {
+          if (khachDaChonSan.current.has(p.khach.khoa) || p.khach.trangThai !== 'can-chon') continue
+          const chon = khachChonSan(p)
+          if (!chon) continue
+          khachDaChonSan.current.add(p.khach.khoa)
+          them[p.khach.khoa] = chon
+        }
+        if (Object.keys(them).length > 0) setQuyetDinh((q) => ({ ...q, khach: { ...them, ...q.khach } }))
       })
       .catch((e: unknown) => {
         if (!huy) setLoi(thongBaoLoi(e))
@@ -264,10 +398,12 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
       const { bang: moi, canhBao } = docBangDoiChieu(chuoi)
       setBang(moi)
       setQuyetDinh({})
+      nhap.xoaHet()
+      khachDaChonSan.current.clear()
+      setLoc('tat-ca')
       setCanhBaoDoc(canhBao)
       setLoi('')
       setKetQuaGhi(undefined)
-      setDaDuyet(false)
     } catch (e) {
       setLoi(thongBaoLoi(e))
     }
@@ -275,32 +411,132 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
 
   const datQuyetDinh = useCallback((f: (q: QuyetDinhNhapLo) => QuyetDinhNhapLo) => {
     setQuyetDinh(f)
-    setDaDuyet(false)
   }, [])
 
   const capNhatBang = (f: (d: DongSo[]) => DongSo[]) => {
     setBang((b) => ({ ...b, dong: f(b.dong) }))
-    setDaDuyet(false)
   }
 
-  async function ghi() {
-    try {
-      const r = await nhapLo.ghi(bang, quyetDinh, { duyet: true })
-      setKetQuaGhi(r.ketQua)
-      setLoi('')
-      setDaDuyet(false)
-      setKq(await nhapLo.xemTruoc(bang, quyetDinh))
-      props.onDoi?.()
-    } catch (e) {
-      setLoi(thongBaoLoi(e))
-    }
+  const cacThe = (kq?.phieu ?? []).map((p) => {
+    const khongGhi = KHONG_GHI.includes(p.loai)
+    const dv = nhap.layDichVu(p)
+    const kiem = khongGhi ? { loi: [] } : kiemTraThe(p, dv)
+    const duocTick = !khongGhi && p.sanSang && kiem.loi.length === 0
+    // Chữ ký gồm mọi thứ sẽ được ghi: đổi bất kỳ chỗ nào thì phải tick lại.
+    const ky = JSON.stringify([p.khoa, p.loai, p.khach.ten, p.khach.viTri, p.khach.soDienThoai, p.khach.chon, p.ngayNhan, p.moTa, p.tien, p.ngayTra, p.phuongThuc, p.ghep?.chon, p.capNhatPhieu, quyetDinh.capNhatSo?.[p.khoa], kiem.duyet])
+    return { p, dv, kiem, khongGhi, duocTick, ky, daTick: duocTick && nhap.tick[p.khoa] === ky }
+  })
+  const daTick = cacThe.filter((t) => t.daTick)
+  const tickDuocHet = cacThe.filter((t) => t.duocTick && !t.daTick && t.p.canhBao.length === 0 && !t.p.trung)
+  const THUOC: Record<LocThe, (t: (typeof cacThe)[number]) => boolean> = {
+    'tat-ca': () => true,
+    'nghi-trung': (t) => t.p.trung !== undefined,
+    'can-xu-ly': (t) => !t.khongGhi && !t.duocTick,
+    'co-the-tick': (t) => t.duocTick && !t.daTick,
+    'da-tick': (t) => t.daTick,
+    'khong-ghi': (t) => t.khongGhi,
   }
+  const CAC_LOC: Array<[LocThe, string]> = [
+    ['tat-ca', 'Tất cả'],
+    ['nghi-trung', 'Nghi trùng'],
+    ['can-xu-ly', 'Cần xử lý'],
+    ['co-the-tick', 'Chờ tick'],
+    ['da-tick', 'Đã tick'],
+    ['khong-ghi', 'Không ghi'],
+  ]
+
+  const choXacNhan = cacThe.filter((t) => t.p.trung && !t.p.trung.chon)
+  const khopHet = choXacNhan.filter((t) => t.p.trung!.muc === 'khop-hoan-toan')
+
+  function ghi() {
+    void ghiMotLan(async () => {
+      try {
+        const chiKhoa = daTick.map((t) => t.p.khoa)
+        const dichVu = Object.fromEntries(daTick.map((t) => [t.p.khoa, t.kiem.duyet ?? {}]))
+        const r = await nhapLo.ghi(bang, { ...quyetDinh, dichVu }, { duyet: true, chiKhoa })
+        setKetQuaGhi(r.ketQua)
+        setLoi('')
+        nhap.datTick(Object.fromEntries(chiKhoa.map((k) => [k, undefined])))
+        setKq(await nhapLo.xemTruoc(bang, quyetDinh))
+        props.onDoi?.()
+      } catch (e) {
+        setLoi(thongBaoLoi(e))
+      }
+    })
+  }
+
+  const dongSoCua = (p: PhieuDuKien) => bang.dong.filter((d) => p.maDong.includes(d.ma))
+  const dongBang = (d: DongSo) => (
+    <DongBang
+      key={d.ma}
+      d={d}
+      capNhat={(moi) => {
+        const khoa = kq?.phieu.find((p) => p.maDong.includes(d.ma))?.khoa
+        if (khoa !== undefined && quyetDinh.trung?.[khoa] !== undefined) {
+          datQuyetDinh((q) => {
+            const trung = { ...q.trung }
+            delete trung[khoa]
+            return { ...q, trung }
+          })
+        }
+        capNhatBang((ds) => ds.map((x) => (x.ma === d.ma ? moi : x)))
+      }}
+      xoa={() => capNhatBang((ds) => ds.filter((x) => x.ma !== d.ma))}
+    />
+  )
 
   const chuaChonGhep = kq?.phieu.filter((p) => p.ghep && !p.ghep.tiepTuc && p.ghep.chon === undefined && p.ghep.ungVien.length === 0) ?? []
 
   return (
-    <section className="nl" aria-label="Nhập lô từ sổ">
+    <section
+      className={dangTha ? 'nl nl-dang-tha' : 'nl'}
+      aria-label="Nhập lô từ sổ"
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        // Chặn trình duyệt tự mở file khi thả vào trang.
+        e.preventDefault()
+        setDangTha(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDangTha(false)
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        setDangTha(false)
+        nhanAnh(e.dataTransfer.files)
+      }}
+    >
       <h2>Nhập lô từ sổ</h2>
+      <div className="nl-thanh-anh">
+        <label className="nl-file">
+          + Thêm ảnh sổ
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            aria-label="Thêm ảnh sổ"
+            onChange={(e) => {
+              if (e.target.files) nhanAnh([...e.target.files])
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <span className="phu">Chọn file, kéo thả hoặc dán Ctrl+V</span>
+        {anh.ds.length > 0 && anKhungAnh && (
+          <button type="button" className="nl-phu" onClick={() => setAnKhungAnh(false)}>
+            Hiện ảnh sổ ({anh.ds.length})
+          </button>
+        )}
+      </div>
+      {anh.loi && (
+        <p role="alert" className="loi">
+          {anh.loi}
+        </p>
+      )}
+      <div className={coAnhMo ? 'nl-than co-anh' : 'nl-than'}>
+      {coAnhMo && <KhungAnhSo anh={anh} onAn={() => setAnKhungAnh(true)} />}
+      <div className="nl-cot-nhap">
       <div className="nl-khung">
         <h3>1. Bảng đối chiếu</h3>
         <p className="nl-ghi">
@@ -337,6 +573,8 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
               setQuyetDinh({})
               setCanhBaoDoc([])
               setKetQuaGhi(undefined)
+              nhap.xoaHet()
+              khachDaChonSan.current.clear()
             }}
           >
             Bảng trống
@@ -355,32 +593,119 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
       </div>
 
       <div className="nl-khung">
-        <h3>2. Sửa bảng ({bang.dong.length} dòng)</h3>
+        <h3>2. Phiếu nháp ({bang.dong.length} dòng sổ)</h3>
         <label className="nl-lo">
-          <span className="nl-nhan">Mã lô (cùng mã lô + mã dòng là cùng một dòng sổ, nhập lại không bị nhân đôi)</span>
+          <span className="nl-nhan">Mã lô</span>
           <input value={bang.lo} onChange={(e) => setBang((b) => ({ ...b, lo: e.target.value.trim() }))} />
         </label>
-        <ul className="nl-bang">
-          {bang.dong.map((d) => (
-            <DongBang
-              key={d.ma}
-              d={d}
-              capNhat={(moi) => capNhatBang((ds) => ds.map((x) => (x.ma === d.ma ? moi : x)))}
-              xoa={() => capNhatBang((ds) => ds.filter((x) => x.ma !== d.ma))}
-            />
-          ))}
-        </ul>
+        {cacThe.length === 0 ? (
+          <p>Chưa có dòng nào.</p>
+        ) : (
+          <>
+            <p className="nl-tong" aria-live="polite">
+              Đã tick {daTick.length} / {cacThe.filter((t) => !t.khongGhi).length} phiếu sẽ ghi
+            </p>
+            <nav className="loc" aria-label="Lọc thẻ nháp">
+              {CAC_LOC.map(([ma, chu]) => (
+                <button key={ma} type="button" aria-pressed={loc === ma} onClick={() => setLoc(ma)}>
+                  {chu} ({cacThe.filter(THUOC[ma]).length}
+                  {ma === 'nghi-trung' && choXacNhan.length > 0 ? `, chờ ${choXacNhan.length}` : ''})
+                </button>
+              ))}
+            </nav>
+            <div className="nl-hang">
+              {khopHet.length > 0 && (
+                <button
+                  type="button"
+                  className="nl-phu"
+                  onClick={() => {
+                    if (loc !== 'nghi-trung') {
+                      // Phải thấy danh sách trước rồi mới xác nhận được.
+                      setLoc('nghi-trung')
+                      return
+                    }
+                    datQuyetDinh((q) => ({
+                      ...q,
+                      trung: { ...q.trung, ...Object.fromEntries(khopHet.map((t) => [t.p.khoa, 'bo-qua' as const])) },
+                    }))
+                  }}
+                >
+                  {loc === 'nghi-trung'
+                    ? `Xác nhận trùng các dòng khớp hoàn toàn (${khopHet.length})`
+                    : `Xem ${khopHet.length} dòng khớp hoàn toàn`}
+                </button>
+              )}
+              <button
+                type="button"
+                className="nl-phu"
+                disabled={tickDuocHet.length === 0}
+                onClick={() => nhap.datTick(Object.fromEntries(tickDuocHet.map((t) => [t.p.khoa, t.ky])))}
+              >
+                OK tất cả thẻ không cảnh báo ({tickDuocHet.length})
+              </button>
+              {chuaChonGhep.length > 0 && (
+                <button
+                  type="button"
+                  className="nl-phu"
+                  onClick={() =>
+                    datQuyetDinh((q) => ({
+                      ...q,
+                      ghep: { ...q.ghep, ...Object.fromEntries(chuaChonGhep.map((p) => [p.khoa, 'tao-moi' as const])) },
+                    }))
+                  }
+                >
+                  Tạo mới cho {chuaChonGhep.length} dòng không có phiếu tạm nào khớp
+                </button>
+              )}
+            </div>
+            <ul className="nl-ds">
+              {cacThe.filter(THUOC[loc]).map((t) => (
+                <PhieuXemTruoc
+                  key={t.p.khoa}
+                  p={t.p}
+                  dongKhac={
+                    t.p.trung?.dongTrongBang &&
+                    kq?.phieu.find((x) => x.khoa !== t.p.khoa && x.maDong.join() === t.p.trung!.dongTrongBang!.join())
+                  }
+                  quyetDinh={quyetDinh}
+                  datQuyetDinh={datQuyetDinh}
+                  tick={
+                    t.khongGhi
+                      ? undefined
+                      : { dat: t.daTick, duocTick: t.duocTick, doi: (v) => nhap.datTick({ [t.p.khoa]: v ? t.ky : undefined }) }
+                  }
+                  chan={t.kiem.loi.filter((l) => !t.p.lyDoHoi.includes(l))}
+                  dichVu={
+                    !t.khongGhi && !khongCanDichVu(t.p) && !(t.p.trung && !t.p.trung.chon) ? (
+                      <TheDichVu bangGia={bangGia} the={t.dv} tienSo={t.p.tien} onDoi={(the) => nhap.datDichVu(t.p.khoa, the)} />
+                    ) : undefined
+                  }
+                  dongSo={
+                    t.p.loai === 'da-nhap' ? null : (
+                      <SuaDuLieuSo moSan={t.p.lyDoHoi.length > 0}>{dongSoCua(t.p).map(dongBang)}</SuaDuLieuSo>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+            <button type="button" className="the-luu" disabled={dangGhi || daTick.length === 0} onClick={ghi}>
+              {dangGhi ? 'Đang lưu…' : `Lưu ${daTick.length} phiếu đã tick`}
+            </button>
+          </>
+        )}
         <div className="nl-hang">
           <button
             type="button"
-            onClick={() =>
+            className="nl-phu"
+            onClick={() => {
+              setLoc('tat-ca')
               capNhatBang((ds) => {
                 const truoc = ds.at(-1)
                 return [...ds, { ma: maMoi(ds), khach: '', moTa: '', ...(truoc?.ngayNhan ? { ngayNhan: truoc.ngayNhan } : {}) }]
               })
-            }
+            }}
           >
-            Thêm dòng
+            Thêm dòng sổ
           </button>
           <button type="button" className="nl-phu" onClick={() => setXuat(xuatBangDoiChieu(bang))}>
             Xuất bảng ra JSON
@@ -391,46 +716,6 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
             <NutDong nhan="Đóng bản JSON" onDong={() => setXuat('')} />
             <textarea aria-label="Bảng đối chiếu dạng JSON" rows={6} readOnly value={xuat} />
           </div>
-        )}
-      </div>
-
-      <div className="nl-khung">
-        <h3>3. Đối chiếu và duyệt</h3>
-        {!kq || kq.phieu.length === 0 ? (
-          <p>Chưa có dòng nào.</p>
-        ) : (
-          <>
-            <p className="nl-tong" aria-live="polite">
-              {kq.phieu.length} phiếu dự kiến: {kq.soSanSang} sẵn sàng ghi · {kq.tongKet['can-hoi']} cần hỏi ·{' '}
-              {kq.tongKet['bo-qua']} bỏ qua · {kq.tongKet['da-nhap']} đã nhập trước đó
-            </p>
-            {chuaChonGhep.length > 0 && (
-              <button
-                type="button"
-                className="nl-phu"
-                onClick={() =>
-                  datQuyetDinh((q) => ({
-                    ...q,
-                    ghep: { ...q.ghep, ...Object.fromEntries(chuaChonGhep.map((p) => [p.khoa, 'tao-moi' as const])) },
-                  }))
-                }
-              >
-                Tạo mới cho {chuaChonGhep.length} dòng không có phiếu tạm nào khớp
-              </button>
-            )}
-            <ul className="nl-ds">
-              {kq.phieu.map((p) => (
-                <PhieuXemTruoc key={p.khoa} p={p} quyetDinh={quyetDinh} datQuyetDinh={datQuyetDinh} />
-              ))}
-            </ul>
-            <label className="nl-duyet">
-              <input type="checkbox" checked={daDuyet} onChange={(e) => setDaDuyet(e.target.checked)} />
-              Tôi đã xem bảng đối chiếu và duyệt các phiếu sẵn sàng
-            </label>
-            <button type="button" disabled={!daDuyet || kq.soSanSang === 0} onClick={() => void ghi()}>
-              Ghi {kq.soSanSang} phiếu sẵn sàng
-            </button>
-          </>
         )}
         {ketQuaGhi && (
           <div className="nl-ket-qua khung-dong" role="status">
@@ -451,6 +736,8 @@ export function ManNhapLo(props: { nhapLo: DichVuNhapLo; onDoi?: () => void }) {
             </ul>
           </div>
         )}
+      </div>
+      </div>
       </div>
     </section>
   )

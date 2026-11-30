@@ -1,0 +1,34 @@
+.nl-than { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.nl-cot-nhap { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.nl-thanh-anh { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nl-dang-tha { outline: 3px dashed #1f5fd6; outline-offset: 4px; }
+.anh-so { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 70vh; }
+.anh-so h3 { padding-right: 40px; }
+.anh-so-ds { list-style: none; margin: 0; padding: 6px 6px 4px 0; display: flex; gap: 12px; overflow-x: auto; flex: 0 0 auto; }
+.anh-so-ds li { position: relative; flex: 0 0 auto; }
+.nl button.anh-so-nho { width: 72px; height: 56px; padding: 0; border: 2px solid #d5dbe1; background: #f4f6f8; border-radius: 6px; overflow: hidden; display: block; }
+.nl button.anh-so-nho[aria-pressed="true"] { border-color: #1f5fd6; }
+.anh-so-nho img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.khung .anh-so-ds li > button.nut-dong { position: absolute; top: -6px; right: -8px; width: 22px; height: 22px; font-size: 11px; border-radius: 50%; }
+.anh-so-nut { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nl .anh-so-nut button { min-width: 40px; }
+.anh-so-vung { flex: 1 1 auto; min-height: 0; overflow: auto; background: #eef1f4; border-radius: 6px; cursor: grab; scrollbar-gutter: stable; }
+.anh-so-vung:active { cursor: grabbing; }
+.anh-so-o { position: relative; margin: 0 auto; }
+.anh-so-o img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; }
+/*
+ * Cửa sổ máy tính hẹp: ảnh thấp lại và dính ngay dưới menu trong lúc gõ bảng bên dưới; kéo mép dưới để đổi độ cao.
+ * Dùng flex vì phần tử dính trong lưới chỉ dính được trong ô của nó.
+ */
+@media (min-width: 761px) and (max-width: 1179.98px) {
+  .nl-than.co-anh { display: flex; flex-direction: column; align-items: stretch; }
+  .nl-than.co-anh > .anh-so { position: sticky; top: calc(var(--cao-menu, 50px) + 4px); z-index: 4; height: 46vh; min-height: 240px; max-height: 75vh; resize: vertical; overflow: hidden; box-shadow: 0 6px 12px rgba(0, 0, 0, .15); gap: 4px; padding: 8px; }
+  .nl-than.co-anh > .anh-so h3 { display: none; }
+  .nl-than.co-anh .anh-so-ds { padding-right: 44px; }
+  .nl-than.co-anh button.anh-so-nho { width: 52px; height: 40px; }
+}
+/* Màn rộng: ảnh bên trái đứng yên khi cuộn, bảng bên phải. */
+@media (min-width: 1180px) {
+  .nl-than.co-anh { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .nl-than.co-anh > .anh-so { position: sticky; top: calc(var(--cao-menu, 50px) + 8px); height: calc(100vh - var(--cao-menu, 50px) - 24px); }
+}

@@ -9,6 +9,9 @@ import { chuanHoaTen, doGiong, type Khach } from './khach.ts'
 import type { KhoPhieu } from './kho-phieu.ts'
 import type { DongThayDoi, GiaTriJson, KhoNhatKyPhieu, ThoiDiem } from './nhat-ky-phieu.ts'
 import type { BangDoiChieu, DongSo, TruongO } from './nhap-lo.ts'
+import { khopDongDaNhap, oKhacNhau, timTrung, trungTrongBang, type DongCanSoTrung, type MucTrung, type OKhac } from './nhap-lo-trung.ts'
+import { soCanLuu } from './goi-y-nhan-do.ts'
+import type { ChiTietTien } from './tinh-tien.ts'
 import type { DichVuPhieu } from './phieu-service.ts'
 import type { DichVuSuaSai } from './sua-sai-service.ts'
 import { LoiNghiepVu, type BanGhiPhieu, type NgayIso, type Phieu, type PhuongThuc } from './types.ts'
@@ -35,7 +38,31 @@ export const THAM_SO_MAC_DINH: ThamSoNhapLo = {
   nguongLechTien: 500,
 }
 
-export type LoaiPhieuDuKien = 'tam' | 'cho-tra' | 'da-tra' | 'can-hoi' | 'bo-qua' | 'da-nhap'
+export type LoaiPhieuDuKien = 'tam' | 'cho-tra' | 'da-tra' | 'can-hoi' | 'bo-qua' | 'da-nhap' | 'trung'
+
+/** Với dòng trùng: không ghi, vẫn tạo phiếu mới, hoặc ghi bổ sung vào phiếu cũ. */
+export type TrungChon = 'bo-qua' | 'van-nhap' | 'cap-nhat'
+
+export type PhieuNghiTrung = UngVienGhep & {
+  nhan: Phieu['nhan']
+  viTriHienThi: string
+  moTa: string
+  ghiChu?: string
+  ngayTra?: NgayIso
+  phuongThuc?: PhuongThuc
+}
+
+export interface ThongTinTrung {
+  /** Phiếu đã có bị nghi trùng; không có khi dòng giống dòng khác trong cùng bảng. */
+  phieu?: PhieuNghiTrung
+  dongTrongBang?: string[]
+  /** 'ma-lech': đã có phiếu mang cùng mã dòng nhưng nội dung khác. */
+  muc: MucTrung | 'ma-lech' | 'trong-bang'
+  capNhatDuoc: boolean
+  khacNhau: OKhac[]
+  /** Chỉ do chủ tiệm chọn; chưa có nghĩa là đang chờ. App không tự chọn. */
+  chon?: TrungChon
+}
 
 export type KhachChon = { khachId: string } | 'moi'
 export type GhepChon = { phieuId: string } | 'tao-moi'
@@ -44,6 +71,18 @@ export type GhepChon = { phieuId: string } | 'tao-moi'
 export interface QuyetDinhNhapLo {
   khach?: Record<string, KhachChon>
   ghep?: Record<string, GhepChon>
+  /** Khóa là PhieuDuKien.khoa. */
+  trung?: Record<string, TrungChon>
+  /** Khách cũ đã có số khác: chỉ ghi đè khi chủ tiệm đồng ý. Khóa là PhieuDuKien.khoa. */
+  capNhatSo?: Record<string, boolean>
+  /** Dịch vụ đã duyệt trên thẻ nháp. Không có thì phiếu giữ mô tả theo sổ và chỉ có tổng tiền. */
+  dichVu?: Record<string, DichVuDaDuyet>
+}
+
+export interface DichVuDaDuyet {
+  chiTiet?: ChiTietTien
+  moTa?: string
+  ghiChu?: string
 }
 
 export interface UngVienGhep {
@@ -65,6 +104,7 @@ export interface PhieuDuKien {
   khach: {
     ten: string
     viTri?: string
+    soDienThoai?: string
     khoa: string
     goiY: Khach[]
     trangThai: 'moi' | 'can-chon' | 'da-chon'
@@ -75,6 +115,10 @@ export interface PhieuDuKien {
   tien?: number
   ngayTra?: NgayIso
   phuongThuc?: PhuongThuc
+  /** Có khi dòng trùng phiếu đã có hoặc trùng dòng khác trong bảng. */
+  trung?: ThongTinTrung
+  /** Phiếu cũ sẽ được ghi bổ sung (chủ tiệm chọn "cap-nhat"). */
+  capNhatPhieu?: string
   /** Có khi loai = 'bo-qua' mà đã có phiếu trùng trong kho. */
   trungVoi?: string
   /** Có khi loai = 'da-nhap'. */
@@ -106,8 +150,12 @@ export interface KetQuaGhiPhieu {
 
 export interface DichVuNhapLo {
   xemTruoc(bang: BangDoiChieu, quyetDinh?: QuyetDinhNhapLo): Promise<KetQuaXemTruoc>
-  /** duyet phải là true: chủ tiệm đã xem bảng đối chiếu. Chỉ ghi các phiếu sẵn sàng. */
-  ghi(bang: BangDoiChieu, quyetDinh: QuyetDinhNhapLo, dauVao: { duyet: true }): Promise<{ ketQua: KetQuaGhiPhieu[] }>
+  /** duyet phải là true: chủ tiệm đã xem bảng đối chiếu. Chỉ ghi các phiếu sẵn sàng; có chiKhoa thì chỉ ghi phiếu đã tick. */
+  ghi(
+    bang: BangDoiChieu,
+    quyetDinh: QuyetDinhNhapLo,
+    dauVao: { duyet: true; chiKhoa?: string[] },
+  ): Promise<{ ketQua: KetQuaGhiPhieu[] }>
 }
 
 function homNayMacDinh(): ThoiDiem {
@@ -119,6 +167,7 @@ function homNayMacDinh(): ThoiDiem {
 const TEN_O: Record<TruongO, string> = {
   khach: 'khách',
   viTri: 'ghi chú vị trí',
+  soDienThoai: 'số điện thoại',
   moTa: 'mô tả',
   tien: 'tiền',
   ngayNhan: 'ngày nhận',
@@ -170,6 +219,7 @@ function gomNhom(bang: BangDoiChieu): NhomDong[] {
 function gopDong(nhom: NhomDong): {
   ten: string
   viTri?: string
+  soDienThoai?: string
   ngayNhan?: NgayIso
   moTa: string
   tien?: number
@@ -193,6 +243,7 @@ function gopDong(nhom: NhomDong): {
   const khachCoDau = duyNhat((d) => (d.khach === '' ? undefined : d.khach), 'khách')
   const ten = khachCoDau ?? ''
   const viTri = duyNhat((d) => d.viTri, 'ghi chú vị trí')
+  const soDienThoai = duyNhat((d) => d.soDienThoai, 'số điện thoại')
   const ngayNhan = duyNhat((d) => d.ngayNhan, 'ngày nhận')
   const ngayTra = duyNhat((d) => d.ngayTra, 'ngày trả')
   const moTa = [...new Set(dong.map((d) => d.moTa).filter((m) => m !== ''))].join('; ')
@@ -223,6 +274,7 @@ function gopDong(nhom: NhomDong): {
   return {
     ten,
     ...(viTri !== undefined ? { viTri } : {}),
+    ...(soDienThoai !== undefined ? { soDienThoai } : {}),
     ...(ngayNhan !== undefined ? { ngayNhan } : {}),
     moTa,
     ...(tien !== undefined ? { tien } : {}),
@@ -248,13 +300,32 @@ export function taoDichVuNhapLo(phuThuoc: {
 
   async function tinh(bang: BangDoiChieu, quyetDinh: QuyetDinhNhapLo): Promise<KetQuaXemTruoc> {
     const [tatCa, dsKhach] = await Promise.all([phieu.danhSachDayDu(), khach.danhSach()])
-    const theoKhoa = new Map(tatCa.filter((p) => p.khoaNhapLo).map((p) => [p.khoaNhapLo!, p]))
+    // Có thể có hơn một phiếu cùng khóa (chủ tiệm xác nhận "không trùng" khi mã dòng bị lệch).
+    const theoKhoa = new Map<string, Phieu[]>()
+    for (const p of tatCa) {
+      if (p.khoaNhapLo) theoKhoa.set(p.khoaNhapLo, [...(theoKhoa.get(p.khoaNhapLo) ?? []), p])
+    }
     const viTriKhach = new Map(dsKhach.map((k) => [k.id, k.viTri]))
     const phieuMo = tatCa.filter((p) => !p.daXoa && p.trangThai === 'chua-thanh-toan' && !p.khoaNhapLo)
     const dangHieuLuc = tatCa.filter((p) => !p.daXoa && p.trangThai !== 'da-huy')
 
     const ra: PhieuDuKien[] = []
-    for (const nhom of gomNhom(bang)) {
+    const cacNhom = gomNhom(bang)
+    // Chỉ so trùng ở vùng tạo phiếu mới; vùng ranh giới KiotViet đã có cách ghép riêng.
+    const canSo: DongCanSoTrung[] = cacNhom
+      .filter((n) => !theoKhoa.has(n.khoa))
+      .map((n) => ({ khoa: n.khoa, ...gopDong(n) }))
+      .filter((d) => d.ngayNhan !== undefined && d.ngayNhan >= ts.ngayNhanMoiTu)
+    // Phiếu do chính các dòng trong bảng này tạo ra thì thuộc về dòng đó, không đem so với dòng khác.
+    const khoaTrongBang = new Set(cacNhom.map((n) => n.khoa))
+    const trungPhieu = timTrung(
+      canSo,
+      dangHieuLuc.filter((p) => !p.khoaNhapLo || !khoaTrongBang.has(p.khoaNhapLo)),
+    )
+    const trungDong = trungTrongBang(canSo)
+    const maDongCua = new Map(cacNhom.map((n) => [n.khoa, n.dong.map((d) => d.ma)]))
+
+    for (const nhom of cacNhom) {
       const g = gopDong(nhom)
       const lyDoHoi = [...g.lyDoHoi]
       let loai: LoaiPhieuDuKien
@@ -278,6 +349,7 @@ export function taoDichVuNhapLo(phuThuoc: {
         khach: {
           ten: g.ten,
           ...(g.viTri !== undefined ? { viTri: g.viTri } : {}),
+          ...(g.soDienThoai !== undefined ? { soDienThoai: g.soDienThoai } : {}),
           khoa: khoaKhach,
           goiY,
           trangThai: chonHopLe ? 'da-chon' : goiY.length > 0 ? 'can-chon' : 'moi',
@@ -292,7 +364,10 @@ export function taoDichVuNhapLo(phuThuoc: {
       }
       if (dp.ngayNhan === undefined) delete dp.ngayNhan
 
-      const daCo = theoKhoa.get(nhom.khoa)
+      const cungKhoa = theoKhoa.get(nhom.khoa) ?? []
+      const dongSo: DongCanSoTrung = { khoa: nhom.khoa, ...g }
+      const daCo = cungKhoa.find((p) => khopDongDaNhap(p, dongSo))
+      const maLech = daCo ? undefined : cungKhoa[0]
       if (daCo) {
         const xong =
           daCo.trangThai !== 'chua-thanh-toan' ||
@@ -313,6 +388,51 @@ export function taoDichVuNhapLo(phuThuoc: {
             tiepTuc: true,
           }
           dp.sanSang = true
+          ra.push(dp)
+          continue
+        }
+      }
+
+      const tp = maLech ? undefined : trungPhieu.get(nhom.khoa)
+      const td = maLech ? undefined : trungDong.get(nhom.khoa)
+      if (maLech || tp || td !== undefined) {
+        const chonDaLuu = quyetDinh.trung?.[nhom.khoa]
+        const phieuCu = maLech ?? tp?.phieu
+        const muc = maLech ? 'ma-lech' : tp ? tp.muc : 'trong-bang'
+        const capNhatDuoc = tp?.capNhatDuoc ?? false
+        // App không tự loại: chỉ theo lựa chọn của chủ tiệm. "Bổ sung" không còn dùng được thì coi như chưa chọn.
+        const chon = chonDaLuu === 'cap-nhat' && !(capNhatDuoc && loai !== 'can-hoi') ? undefined : chonDaLuu
+        dp.trung = {
+          ...(phieuCu
+            ? {
+                phieu: {
+                  ...dongUngVien(phieuCu, g.tien),
+                  nhan: phieuCu.nhan,
+                  viTriHienThi: phieuCu.khach.tenHienThi,
+                  moTa: phieuCu.moTa,
+                  ...(phieuCu.ghiChu ? { ghiChu: phieuCu.ghiChu } : {}),
+                  ...(phieuCu.ngayTra ? { ngayTra: phieuCu.ngayTra } : {}),
+                  ...(phieuCu.phuongThuc ? { phuongThuc: phieuCu.phuongThuc } : {}),
+                },
+              }
+            : { dongTrongBang: maDongCua.get(td!)! }),
+          muc,
+          capNhatDuoc,
+          khacNhau: phieuCu ? oKhacNhau(phieuCu, dongSo) : [],
+          ...(chon ? { chon } : {}),
+        }
+        if (chon === 'bo-qua') {
+          dp.loai = 'trung'
+          ra.push(dp)
+          continue
+        }
+        if (chon === 'cap-nhat') {
+          dp.capNhatPhieu = tp!.phieu.id
+          dp.sanSang = true
+          ra.push(dp)
+          continue
+        }
+        if (chon === undefined) {
           ra.push(dp)
           continue
         }
@@ -377,7 +497,7 @@ export function taoDichVuNhapLo(phuThuoc: {
       }
       ra.push(dp)
     }
-    const tongKet: Record<LoaiPhieuDuKien, number> = { tam: 0, 'cho-tra': 0, 'da-tra': 0, 'can-hoi': 0, 'bo-qua': 0, 'da-nhap': 0 }
+    const tongKet: Record<LoaiPhieuDuKien, number> = { tam: 0, 'cho-tra': 0, 'da-tra': 0, 'can-hoi': 0, 'bo-qua': 0, 'da-nhap': 0, trung: 0 }
     for (const p of ra) tongKet[p.loai] += 1
     return { lo: bang.lo, phieu: ra, soSanSang: ra.filter((p) => p.sanSang).length, tongKet }
   }
@@ -409,12 +529,31 @@ export function taoDichVuNhapLo(phuThuoc: {
 
       async function layKhachId(p: PhieuDuKien): Promise<string> {
         const chon = p.khach.chon
-        if (chon && chon !== 'moi') return chon.khachId
+        if (chon && chon !== 'moi') {
+          await luuSo(chon.khachId, p)
+          return chon.khachId
+        }
         const da = khachMoi.get(p.khach.khoa)
-        if (da) return da
-        const moi = await khach.them({ ten: p.khach.ten, viTri: p.khach.viTri, nguon: 'nhap-so' })
+        if (da) {
+          await luuSo(da, p)
+          return da
+        }
+        const moi = await khach.them({
+          ten: p.khach.ten,
+          viTri: p.khach.viTri,
+          soDienThoai: p.khach.soDienThoai,
+          nguon: 'nhap-so',
+        })
         khachMoi.set(p.khach.khoa, moi.id)
         return moi.id
+      }
+
+      async function luuSo(khachId: string, p: PhieuDuKien): Promise<void> {
+        if (!p.khach.soDienThoai) return
+        const k = await khach.lay(khachId)
+        if (!k) return
+        const so = soCanLuu(k, p.khach.soDienThoai, quyetDinh.capNhatSo?.[p.khoa] === true)
+        if (so !== undefined) await khach.capNhat(khachId, { soDienThoai: so })
       }
 
       async function dongBanGhi(id: string): Promise<BanGhiPhieu> {
@@ -424,25 +563,33 @@ export function taoDichVuNhapLo(phuThuoc: {
       }
 
       for (const p of kq.phieu) {
-        if (!p.sanSang) continue
+        if (!p.sanSang || (dauVao.chiKhoa && !dauVao.chiKhoa.includes(p.khoa))) continue
+        const duyetDv = quyetDinh.dichVu?.[p.khoa]
         const lyDoNk = `Nhập lô "${bang.lo}", dòng ${p.maDong.join(', ')}`
         let truoc: BanGhiPhieu | undefined
         let phieuId: string | undefined
-        const ghepCu = typeof p.ghep?.chon === 'object' ? p.ghep.chon.phieuId : undefined
+        const ghepCu = p.capNhatPhieu ?? (typeof p.ghep?.chon === 'object' ? p.ghep.chon.phieuId : undefined)
         try {
           if (ghepCu !== undefined) {
             phieuId = ghepCu
             truoc = await dongBanGhi(ghepCu)
+            await luuSo(truoc.khachId, p)
           } else {
-            const moi = await phieu.nhanDo({ khachId: await layKhachId(p), ngayNhan: p.ngayNhan!, moTa: p.moTa })
+            const moi = await phieu.nhanDo({
+              khachId: await layKhachId(p),
+              ngayNhan: p.ngayNhan!,
+              moTa: duyetDv?.moTa ?? p.moTa,
+              ...(duyetDv?.ghiChu ? { ghiChu: duyetDv.ghiChu } : {}),
+            })
             phieuId = moi.id
           }
           const b0 = await dongBanGhi(phieuId)
-          await kho.ghi({ ...b0, khoaNhapLo: p.khoa })
+          // Phiếu cũ đã có khóa của lần nhập trước thì giữ nguyên khóa đó.
+          await kho.ghi({ ...b0, khoaNhapLo: p.capNhatPhieu ? (b0.khoaNhapLo ?? p.khoa) : p.khoa })
 
           let hienTai = (await phieu.lay(phieuId))!
           if (p.tien !== undefined) {
-            if (hienTai.tongTien === undefined) hienTai = await phieu.chotTien(phieuId, p.tien)
+            if (hienTai.tongTien === undefined) hienTai = await phieu.chotTien(phieuId, p.tien, duyetDv?.chiTiet)
             else if (hienTai.tongTien !== p.tien && hienTai.trangThai === 'chua-thanh-toan') {
               hienTai = await suaSai.sua(phieuId, { tongTien: p.tien }, `${lyDoNk}: lấy tiền theo sổ`)
             }

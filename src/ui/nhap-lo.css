@@ -31,7 +31,37 @@ input.nl-vang { border-color: #d98e04; }
 .nl-pk-phu { color: #52606d; font-size: .9rem; }
 .nl-hoi { margin: 0; color: #b42318; font-size: .9rem; }
 .nl-canh-bao { margin: 0; color: #8a5a00; font-size: .9rem; }
+.nl-trung { display: grid; gap: 4px; background: #f4f6f8; border-radius: 6px; padding: 6px 8px; font-size: .9rem; }
+.nl-trung p { margin: 0; }
+.nl-trung select { justify-self: start; max-width: 100%; }
+.nl-trung-cho { background: #fff3b0; }
+.nl-pk.nl-loai-trung { background: #f4f6f8; color: #52606d; }
 .nl-duyet { display: flex; align-items: center; gap: 8px; }
 .nl-ket-qua ul { margin: 4px 0 0; padding-left: 18px; }
 @media (max-width: 480px) { .nl-pk-dau { flex-direction: column; } .nl-dong { grid-template-columns: 1fr 1fr; } }
 .nl button:disabled { opacity: .5; cursor: not-allowed; }
+.nl-pk.nl-da-tick { border-left-color: #0b6e4f; background: #effaf4; }
+.the-ok { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.the-ok input { width: 22px; height: 22px; min-height: 0; }
+.nl-pk-dau > strong { flex: 1 1 auto; }
+.the-dv { display: grid; gap: 6px; }
+.the-dv p { margin: 0; }
+.the-dong { display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px auto; gap: 6px 8px; align-items: end; border-top: 1px dashed #d5dbe1; padding-top: 6px; }
+.the-dong label { display: grid; gap: 2px; font-size: .8rem; }
+.the-dong input { min-width: 0; width: 100%; }
+.the-chu { grid-column: 1 / -1; font-size: .85rem; color: #52606d; }
+.the-ten { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.the-chon { display: flex; flex-wrap: wrap; gap: 6px; border-radius: 6px; padding: 6px; min-width: 0; }
+.the-chon .tim-dv { flex: 1 1 200px; }
+.the-lech { color: #b42318; font-weight: 600; font-size: .9rem; }
+.the-so { display: grid; gap: 6px; justify-items: start; }
+.the-so > ul { justify-self: stretch; }
+.nl button.the-luu { position: sticky; bottom: 8px; z-index: 3; padding: 12px; font-weight: 700; box-shadow: 0 3px 10px rgba(0, 0, 0, .25); }
+@media (max-width: 480px) { .the-dong { grid-template-columns: 1fr 1fr auto; } }
+.nl button.the-luu:disabled { opacity: 1; background: #93a8d1; border-color: #93a8d1; }
+.so-sanh { width: 100%; border-collapse: collapse; background: #fff; table-layout: fixed; }
+.so-sanh th, .so-sanh td { border: 1px solid #d5dbe1; padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.so-sanh thead th { font-size: .8rem; color: #52606d; }
+.so-sanh th:first-child { width: 108px; font-weight: 600; }
+.so-sanh tr.so-lech th, .so-sanh tr.so-lech td { background: #fff3b0; }
+.nl .nl-trung button[aria-pressed="true"] { background: #1f2933; color: #fff; border-color: #1f2933; }

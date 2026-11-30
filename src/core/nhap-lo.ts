@@ -10,7 +10,7 @@ export const TEN_DINH_DANG = 'bang-doi-chieu-so'
 export const PHIEN_BAN_DINH_DANG = 1
 
 /** Các ô của một dòng sổ có thể bị đánh dấu "không chắc". */
-export const CAC_TRUONG_O = ['khach', 'viTri', 'moTa', 'tien', 'ngayNhan', 'ngayTra', 'tienMat', 'chuyenKhoan'] as const
+export const CAC_TRUONG_O = ['khach', 'viTri', 'soDienThoai', 'moTa', 'tien', 'ngayNhan', 'ngayTra', 'tienMat', 'chuyenKhoan'] as const
 export type TruongO = (typeof CAC_TRUONG_O)[number]
 
 /** Một dòng sổ. Ô không chắc luôn để trống và nằm trong khongChac (tô vàng), không bao giờ đoán. */
@@ -22,6 +22,7 @@ export interface DongSo {
   khach: string
   /** Ghi chú vị trí của khách (tầng 2, B5, bách khoa...). */
   viTri?: string
+  soDienThoai?: string
   moTa: string
   /** Đồng, số nguyên dương. */
   tien?: number
@@ -76,6 +77,8 @@ function docDong(
   d.khach = chuoi(tho.khach) ?? ''
   const viTri = chuoi(tho.viTri)
   if (viTri) d.viTri = viTri
+  const soDienThoai = chuoi(tho.soDienThoai)
+  if (soDienThoai) d.soDienThoai = soDienThoai
   d.moTa = chuoi(tho.moTa) ?? ''
 
   if (tho.tien !== undefined && tho.tien !== null) {
@@ -102,6 +105,9 @@ function docDong(
   if (khongChac.size > 0) {
     // Ô không chắc không bao giờ giữ giá trị: để trống để chủ tiệm tự điền.
     for (const t of khongChac) delete d[t]
+    // Khách và mô tả luôn là chữ: để trống bằng chuỗi rỗng.
+    d.khach ??= ''
+    d.moTa ??= ''
     d.khongChac = CAC_TRUONG_O.filter((t) => khongChac.has(t))
   }
   return d

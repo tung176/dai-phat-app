@@ -151,13 +151,20 @@ describe('ghi sau khi duyệt', () => {
     expect(await h.khach.danhSach()).toHaveLength(1)
   })
 
-  it('cùng mã dòng ở lô khác thì là phiếu khác', async () => {
+  it('cùng nội dung ở lô khác bị nghi trùng và chờ chọn; chọn "vẫn nhập" thì tạo phiếu thứ hai', async () => {
     const h = lap()
     await h.nhapLo.ghi(bang({ ma: 'a', khach: 'Người Lạ' }), {}, { duyet: true })
     const khachCu = (await h.khach.danhSach())[0]!
     const lo2 = { ...bang({ ma: 'a', khach: 'Người Lạ' }), lo: 'lo-khac' }
-    const khoa = (await h.nhapLo.xemTruoc(lo2)).phieu[0]!.khach.khoa
-    await h.nhapLo.ghi(lo2, { khach: { [khoa]: { khachId: khachCu.id } } }, { duyet: true })
+    const p = (await h.nhapLo.xemTruoc(lo2)).phieu[0]!
+    expect(p).toMatchObject({ sanSang: false, trung: { muc: 'khop-hoan-toan' } })
+    expect(p.trung!.chon).toBeUndefined()
+    expect((await h.nhapLo.ghi(lo2, {}, { duyet: true })).ketQua).toEqual([])
+    await h.nhapLo.ghi(
+      lo2,
+      { trung: { [p.khoa]: 'van-nhap' }, khach: { [p.khach.khoa]: { khachId: khachCu.id } } },
+      { duyet: true },
+    )
     expect((await h.phieu.danhSach()).length).toBe(2)
   })
 

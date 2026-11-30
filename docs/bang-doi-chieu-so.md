@@ -40,13 +40,14 @@ File JSON một lô nhập. Ticket 12 để Claude đọc ảnh sổ rồi xuấ
 | `nhom` | chữ | Các dòng cùng `nhom` là một phiếu (dấu ngoặc nhọn trong sổ). Khách, ngày nhận, ngày trả, dấu phải giống nhau; chỉ **một** dòng của nhóm ghi `tien` (tổng tiền). Mô tả của các dòng được nối lại. |
 | `khach` | chữ | Tên khách như mẹ ghi. |
 | `viTri` | chữ | Ghi chú vị trí (tầng 2, B5, bách khoa...). |
+| `soDienThoai` | chữ | Số điện thoại ghi trong sổ, nếu có. Khách chưa có số thì app lưu số này. |
 | `moTa` | chữ | Mô tả đồ ("1 túi quần áo", "2 chăn"), kể cả chữ phụ thu như "tẩy 50". |
 | `tien` | số nguyên | Tổng tiền theo sổ, đồng, dương. Không ghi "50K": đổi thành `50000`. Bỏ trống nếu sổ chưa ghi tiền. |
 | `ngayNhan` | `YYYY-MM-DD` | Ngày nhận (thừa hưởng từ tiêu đề nhóm ngày nếu bỏ trống). |
 | `ngayTra` | `YYYY-MM-DD` | Ngày trả ghi trên dòng. |
 | `tienMat` | `true` | Có dấu ở cột tiền mặt. Không có dấu thì bỏ trường. |
 | `chuyenKhoan` | `true` | Có dấu ở cột chuyển khoản. |
-| `khongChac` | danh sách | Tên các ô khó đọc hoặc không chắc: `khach`, `viTri`, `moTa`, `tien`, `ngayNhan`, `ngayTra`, `tienMat`, `chuyenKhoan`. |
+| `khongChac` | danh sách | Tên các ô khó đọc hoặc không chắc: `khach`, `viTri`, `soDienThoai`, `moTa`, `tien`, `ngayNhan`, `ngayTra`, `tienMat`, `chuyenKhoan`. |
 
 ## Quy tắc quan trọng
 
