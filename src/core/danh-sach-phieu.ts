@@ -112,8 +112,25 @@ export const CAC_LOC_PHIEU: readonly LocPhieu[] = [
 /** Số dòng dựng mỗi lần ở màn Phiếu. */
 export const SO_DONG_MOI_TRANG = 50
 
+export type CotSap = 'ngayNhan' | 'ngayTra'
+
+export interface SapXep {
+  cot: CotSap
+  moiTruoc: boolean
+}
+
+/** Tab "Đã trả" xếp theo ngày trả tiền; các tab khác theo ngày nhận. Mới nhất trước. */
+export function sapMacDinh(loc: LocPhieu): SapXep {
+  return { cot: loc === 'Đã trả' ? 'ngayTra' : 'ngayNhan', moiTruoc: true }
+}
+
+/** Bấm tiêu đề cột: cột đang xếp thì đảo chiều, cột khác thì xếp mới nhất trước. */
+export function bamCotSap(hienTai: SapXep, cot: CotSap): SapXep {
+  return { cot, moiTruoc: hienTai.cot === cot ? !hienTai.moiTruoc : true }
+}
+
 export interface KetQuaDanhSach {
-  /** Phiếu để vẽ: tối đa `soDong` dòng, mới nhận nhất trước. */
+  /** Phiếu để vẽ: tối đa `soDong` dòng, theo thứ tự đã chọn. */
   hien: Phieu[]
   /** Số phiếu khớp bộ lọc (kể cả phần chưa dựng). */
   tong: number
@@ -125,6 +142,8 @@ export interface KetQuaDanhSach {
 export interface DieuKienXem extends DieuKienTim {
   loc: LocPhieu
   soDong: number
+  /** Bỏ trống thì theo mặc định của nhãn lọc. */
+  sap?: SapXep
 }
 
 const conViec = (p: Phieu) => p.nhan === 'Chưa tính tiền' || p.nhan === 'Chờ trả khách'
@@ -133,6 +152,25 @@ const conViec = (p: Phieu) => p.nhan === 'Chưa tính tiền' || p.nhan === 'Ch�
 function moiNhatTruoc(a: Phieu, b: Phieu): number {
   if (a.ngayNhan !== b.ngayNhan) return a.ngayNhan < b.ngayNhan ? 1 : -1
   return a.id === b.id ? 0 : a.id < b.id ? 1 : -1
+}
+
+/**
+ * Theo cột và chiều đã chọn; trùng ngày trả thì xét ngày nhận.
+ * Xếp theo ngày trả thì phiếu chưa có ngày trả luôn ở cuối, dù chiều nào.
+ */
+function soSanhTheo({ cot, moiTruoc }: SapXep): (a: Phieu, b: Phieu) => number {
+  const chieu = moiTruoc ? 1 : -1
+  if (cot === 'ngayNhan') return (a, b) => chieu * moiNhatTruoc(a, b)
+  return (a, b) => {
+    const x = a.ngayTra
+    const y = b.ngayTra
+    if (x !== y) {
+      if (!x) return 1
+      if (!y) return -1
+      return x < y ? chieu : -chieu
+    }
+    return chieu * moiNhatTruoc(a, b)
+  }
 }
 
 /** Lọc, đếm theo nhãn và cắt `soDong` dòng đầu trong một lượt duyệt. */
@@ -154,7 +192,7 @@ export function xemDanhSachPhieu(phieus: Phieu[], dk: DieuKienXem): KetQuaDanhSa
     if (conViec(p)) dem['Còn việc'] += 1
     if (dk.loc === 'Tất cả' || (dk.loc === 'Còn việc' ? conViec(p) : p.nhan === dk.loc)) khop.push(p)
   }
-  khop.sort(moiNhatTruoc)
+  khop.sort(soSanhTheo(dk.sap ?? sapMacDinh(dk.loc)))
   return { hien: khop.slice(0, dk.soDong), tong: khop.length, conLai: Math.max(0, khop.length - dk.soDong), dem }
 }
 

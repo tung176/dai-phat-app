@@ -9,6 +9,7 @@ import { escDong, useDangGhi } from './dung-co-ban.ts'
 import { hienTien } from './dinh-dang.ts'
 import { useTrang } from './dung-trang.ts'
 import { PhanTrang } from './phan-trang.tsx'
+import { KhungDinh } from './khung-dinh.tsx'
 import './bang-gia.css'
 
 const TEN_KIEU = { kg: 'Tính theo kg', 'so-luong': 'Tính theo số lượng' } as const
@@ -204,19 +205,21 @@ export function ManBangGia(props: {
         />
       </div>
 
-      <label className="o-tim">
-        Tìm dịch vụ
-        <input
-          type="search"
-          value={tim}
-          autoComplete="off"
-          onChange={(e) => {
-            setTim(e.target.value)
-            phanTrang.veDau()
-          }}
-        />
-      </label>
+      <KhungDinh moc={tim}>
+        <label className="o-tim">
+          Tìm dịch vụ
+          <input
+            type="search"
+            value={tim}
+            autoComplete="off"
+            onChange={(e) => {
+              setTim(e.target.value)
+              phanTrang.veDau()
+            }}
+          />
+        </label>
 
+      </KhungDinh>
       {ds.length === 0 ? (
         <p>Chưa có dịch vụ nào. Thêm ở trên, hoặc nhập bảng giá từ KiotViet ở màn Nhập lịch sử.</p>
       ) : hien.length === 0 ? (

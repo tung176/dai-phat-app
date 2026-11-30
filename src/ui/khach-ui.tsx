@@ -9,6 +9,7 @@ import { PhanTrang } from './phan-trang.tsx'
 import { NutDong, ThongBaoNoi } from './co-ban.tsx'
 import { escDong, useDangGhi } from './dung-co-ban.ts'
 import './khach.css'
+import { KhungDinh } from './khung-dinh.tsx'
 import { GopKhachTay } from './gop-khach-tay.tsx'
 import { nhacSoDienThoai } from '../core/goi-y-nhan-do.ts'
 import { chuanHoaSoDienThoai, vietHoaDau } from '../core/khach.ts'
@@ -129,30 +130,32 @@ export function ManHinhKhach(props: { khach: DichVuKhach; phieus: Phieu[]; onDoi
         </div>
       )}
 
-      {laDanhSach && (
-        <label className="o-tim">
-          Tìm khách
-          <input
-            type="search"
-            value={tim}
-            placeholder="Tên, vị trí hoặc số điện thoại"
-            autoComplete="off"
-            onChange={(e) => {
-              setTim(e.target.value)
-              phanTrang.veDau()
-            }}
-          />
-        </label>
-      )}
+      <KhungDinh moc={`${tab}|${tim}`}>
+        {laDanhSach && (
+          <label className="o-tim">
+            Tìm khách
+            <input
+              type="search"
+              value={tim}
+              placeholder="Tên, vị trí hoặc số điện thoại"
+              autoComplete="off"
+              onChange={(e) => {
+                setTim(e.target.value)
+                phanTrang.veDau()
+              }}
+            />
+          </label>
+        )}
 
-      <nav className="loc" aria-label="Lọc khách">
-        {CAC_TAB.map(([ma, chu]) => (
-          <button key={ma} type="button" aria-pressed={tab === ma} onClick={() => doiTab(ma)}>
-            {chu}
-          </button>
-        ))}
-      </nav>
+        <nav className="loc" aria-label="Lọc khách">
+          {CAC_TAB.map(([ma, chu]) => (
+            <button key={ma} type="button" aria-pressed={tab === ma} onClick={() => doiTab(ma)}>
+              {chu}
+            </button>
+          ))}
+        </nav>
 
+      </KhungDinh>
       {laDanhSach && (
         <>
           {hien.length === 0 ? (

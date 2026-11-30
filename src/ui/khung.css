@@ -145,3 +145,33 @@
 
 label.hang { display: flex; align-items: center; gap: 8px; }
 label.hang input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; flex: 0 0 auto; }
+
+/* Màn Phiếu: hàng tiêu đề cột và các ô ngày, tiền. Tiêu đề dùng cùng mẫu cột với dòng phiếu để thẳng hàng. */
+.tieu-de-cot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.tieu-de-cot .td-chu { display: none; }
+.tieu-de-cot button { background: #fff; color: #1f2933; border: 1px solid #b6bfc8; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.tieu-de-cot button[aria-pressed="true"] { background: #e6eefb; border-color: #1f5fd6; color: #174aa8; font-weight: 700; }
+.o-ngay-nhan, .o-ngay-tra, .o-tien { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.o-tien { font-weight: 600; }
+
+/* Máy tính: năm cột thông tin, các nút xuống hàng dưới. */
+@media (min-width: 761px) {
+  .tieu-de-cot, .mds.mds-cot .phieu { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.6fr) 106px 112px 90px; column-gap: 12px; }
+  .tieu-de-cot { padding: 0 13px 0 16px; }
+  .tieu-de-cot .td-chu { display: block; color: #52606d; font-size: .85rem; font-weight: 700; }
+  .tieu-de-cot .td-thao-tac { display: none; }
+  .tieu-de-cot button { justify-self: start; padding: 4px 6px; margin-left: -7px; min-height: 32px; }
+  .tieu-de-cot .o-tien, .mds-cot .phieu .o-tien { text-align: right; }
+  .mds.mds-cot .phieu { align-items: center; row-gap: 6px; }
+  .mds-cot .phieu .o-nhan { display: none; }
+  .mds-cot .phieu .thao-tac { grid-column: 1 / -1; grid-row: 2; }
+  .mds-cot .phieu .o-thay-the { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* Cửa sổ rộng: mỗi phiếu một dòng, thêm cột nút. */
+@container (min-width: 1400px) {
+  .tieu-de-cot, .mds.mds-cot .phieu { grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.4fr) 106px 112px 90px 612px; }
+  .tieu-de-cot .td-thao-tac { display: block; }
+  .mds-cot .phieu .thao-tac { grid-column: 6; grid-row: 1; }
+  .mds-cot .phieu .o-thay-the { grid-row: 2; }
+}

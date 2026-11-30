@@ -1,0 +1,13 @@
+.khung-dinh-moc { height: 0; margin: 0; }
+/* Màn dùng gap giữa các khối: mốc cao 0 không được thêm một khoảng trống. */
+.kh > .khung-dinh-moc, .bg > .khung-dinh-moc { margin-bottom: -12px; }
+
+/* Chỉ dính trên máy tính đủ cao, để khung không chiếm hết màn hình thấp. */
+@media (min-width: 761px) and (min-height: 600px) {
+  .khung-dinh { position: sticky; top: var(--cao-menu, 46px); z-index: 4; background: #f3f4f6; padding-top: 6px; padding-bottom: 6px; box-shadow: 0 6px 6px -6px rgba(0, 0, 0, .25); }
+  .mds > .khung-dinh { background: #fff; margin: 0 -12px 8px; padding: 8px 12px 4px; }
+  .khung-dinh .mds-dau { margin-bottom: 4px; }
+  .khung-dinh .mds-tim, .khung-dinh .loc { margin-bottom: 8px; }
+  .khung-dinh .o-tim, .khung-dinh > :last-child { margin-bottom: 0; }
+  .khung-dinh .tieu-de-cot { margin: 0; }
+}

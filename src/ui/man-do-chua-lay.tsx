@@ -5,6 +5,7 @@ import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 
 import { useTrang } from './dung-trang.ts'
 import { PhanTrang } from './phan-trang.tsx'
+import { KhungDinh } from './khung-dinh.tsx'
 import './man-danh-sach.css'
 
 const KHOA_NGUONG = 'giat-la.nguong-canh-bao'
@@ -51,19 +52,21 @@ export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong:
 
   return (
     <section className="mds" aria-label="Đồ chưa lấy">
-      <h2>Đồ chưa lấy ({chuaLay.length})</h2>
-      <label className="o-tim">
-        Tìm tên, số điện thoại, vị trí, dịch vụ
-        <input
-          type="search"
-          value={tim}
-          autoComplete="off"
-          onChange={(e) => {
-            setTim(e.target.value)
-            phanTrang.veDau()
-          }}
-        />
-      </label>
+      <KhungDinh moc={tim}>
+        <h2>Đồ chưa lấy ({chuaLay.length})</h2>
+        <label className="o-tim">
+          Tìm tên, số điện thoại, vị trí, dịch vụ
+          <input
+            type="search"
+            value={tim}
+            autoComplete="off"
+            onChange={(e) => {
+              setTim(e.target.value)
+              phanTrang.veDau()
+            }}
+          />
+        </label>
+      </KhungDinh>
       <div className="mds-nguong">
         <label>
           Cảnh báo chưa tính tiền quá (ngày)
