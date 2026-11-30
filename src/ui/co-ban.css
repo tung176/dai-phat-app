@@ -7,7 +7,13 @@ fieldset.chi-tiet, .sua-sai-hop { position: relative; }
 fieldset.chi-tiet > .chon-dv { padding-top: 28px; }
 .sua-sai-hop > .loc { padding-right: 40px; }
 .khung-dong > .ly-do { padding-right: 40px; }
-.khung .tim-dv-ds li.tim-dv-dong { display: flex; justify-content: flex-end; }
+.khung .tim-dv-ds li.tim-dv-dong { display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: -4px; background: #fff; padding: 0 2px; z-index: 1; font-size: .75rem; }
+.khung .tim-dv-dong button.nut-dong { width: 24px; height: 24px; font-size: 12px; }
+@media (min-width: 761px) {
+  .form-nhan-do .tim-dv { position: relative; }
+  .form-nhan-do .tim-dv-ds { position: absolute; top: 100%; left: 0; width: max(100%, 380px); max-width: calc(100vw - 48px); max-height: 340px; z-index: 12; box-shadow: 0 8px 20px rgba(0, 0, 0, .18); }
+}
+.nut-xuat { margin-left: auto; }
 .thong-bao-noi { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 20; display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px)); background: #0f4d24; color: #fff; padding: 10px 12px 10px 16px; border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 .thong-bao-noi.la-loi { background: #8f1d14; }
 @media (max-width: 760px) { .thong-bao-noi { bottom: 140px; width: calc(100vw - 32px); justify-content: space-between; } }

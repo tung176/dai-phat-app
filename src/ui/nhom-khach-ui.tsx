@@ -11,6 +11,7 @@ import {
 import { LoiNghiepVu } from '../core/types.ts'
 import { chuanHoaTen } from '../core/khach.ts'
 import { hienNgay, hienTien } from './dinh-dang.ts'
+import { taiCsv } from './tai-file.ts'
 import './nhom-khach.css'
 
 function thongBaoLoi(e: unknown): string {
@@ -18,15 +19,6 @@ function thongBaoLoi(e: unknown): string {
 }
 
 const phanTram = (x: number) => `${Math.round(x * 1000) / 10}%`
-
-function taiCsv(ten: string, noiDung: string) {
-  const url = URL.createObjectURL(new Blob([noiDung], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = ten
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: LuuNguongNhom; homNay: string }) {
   const { nhomKhach, luuNguong, homNay } = props

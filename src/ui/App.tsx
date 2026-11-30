@@ -15,6 +15,8 @@ import { useBangGia } from './bang-gia-dung.ts'
 import { ManNhapLichSu } from './nhap-lich-su-ui.tsx'
 import { ManPhieu } from './man-phieu.tsx'
 import { ThongBaoNoi } from './co-ban.tsx'
+import { MucDungDichVu } from './dung-muc-dung.ts'
+import { mucDungDichVu } from '../core/muc-dung.ts'
 import { ManDoChuaLay } from './man-do-chua-lay.tsx'
 import { ManBangGia } from './man-bang-gia.tsx'
 import type { HanhDongPhieu } from './dong-phieu-ui.tsx'
@@ -116,6 +118,8 @@ export default function App() {
     onDong: (id, lyDo) => chayThaoTac(() => he.suaSai.huy(id, lyDo), 'Đã đóng phiếu.'),
   }
 
+  const soDungDichVu = useMemo(() => mucDungDichVu(ds, bangGia), [ds, bangGia])
+
   const soDoChuaLay = useMemo(
     () => ds.filter((p) => p.nhan === 'Chưa tính tiền' || p.nhan === 'Chờ trả khách').length,
     [ds],
@@ -152,6 +156,7 @@ export default function App() {
   }
 
   return (
+    <MucDungDichVu.Provider value={soDungDichVu}>
     <div className="khung">
       <header className="khung-dau">
         <h1>
@@ -185,7 +190,7 @@ export default function App() {
           />
         )}
         {man === 'do-chua-lay' && <ManDoChuaLay phieus={ds} homNay={homNayIso()} hanhDong={hanhDong} />}
-        {man === 'khach' && <ManHinhKhach khach={he.khach} onDoi={doiDs} />}
+        {man === 'khach' && <ManHinhKhach khach={he.khach} phieus={ds} onDoi={doiDs} />}
         {man === 'bao-cao' && <ManBaoCao phieus={ds} homNay={homNayIso()} />}
         {man === 'nhap-lo' && <ManNhapLo nhapLo={he.nhapLo} bangGia={bangGia} onDoi={docLai} />}
         {man === 'nhap-lich-su' && <ManNhapLichSu nhapLichSu={he.nhapLichSu} bangGia={bangGia} onDoi={doiDs} />}
@@ -240,5 +245,6 @@ export default function App() {
       </button>
       <div className="xoay-doc">Xoay dọc điện thoại để sử dụng</div>
     </div>
+    </MucDungDichVu.Provider>
   )
 }

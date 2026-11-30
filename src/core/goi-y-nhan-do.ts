@@ -1,14 +1,17 @@
 /** Gợi ý khi gõ ở màn Nhận đồ và quy tắc chọn khách, số điện thoại. Chỉ gợi ý, không tự chọn. */
 import type { DichVu } from './bang-gia.ts'
 import { chuanHoaSoDienThoai, chuanHoaTen, type Khach } from './khach.ts'
+import type { MucDungKhach } from './muc-dung.ts'
 
 /**
  * Dịch vụ có ít nhất một từ gõ vào trùng đầu một từ trong tên (không dấu, không cần đúng thứ tự).
- * Khớp nhiều từ xếp trên; bằng nhau thì giữ thứ tự của bảng giá. Chưa gõ gì thì trả cả bảng.
+ * Khớp nhiều từ xếp trên; trong cùng nhóm, dịch vụ dùng nhiều đứng trước; bằng nhau thì giữ thứ tự của bảng giá.
+ * Chưa gõ gì thì trả cả bảng, dùng nhiều đứng trước.
  */
-export function goiYDichVu<T extends DichVu>(bangGia: T[], tuKhoa: string): T[] {
+export function goiYDichVu<T extends DichVu>(bangGia: T[], tuKhoa: string, soDung?: Map<string, number>): T[] {
   const q = chuanHoaTen(tuKhoa)
-  if (q === '') return tuKhoa.trim() === '' ? bangGia : []
+  const dung = (d: T) => soDung?.get(d.ma) ?? 0
+  if (q === '') return tuKhoa.trim() === '' ? [...bangGia].sort((a, b) => dung(b) - dung(a)) : []
   const tuGo = [...new Set(q.split(' '))]
   return bangGia
     .map((d) => {
@@ -17,21 +20,57 @@ export function goiYDichVu<T extends DichVu>(bangGia: T[], tuKhoa: string): T[] 
       const soTu = tuGo.filter((t) => tuTen.some((x) => x.startsWith(t))).length
       // Gõ liền một đoạn giữa tên vẫn ra, và được xếp trên cùng nhóm.
       const lienMach = ten.includes(q)
-      return { d, diem: soTu * 2 + (lienMach ? 1 : 0) }
+      return { d, soTu, lienMach: lienMach ? 1 : 0 }
     })
-    .filter((x) => x.diem > 0)
-    .sort((a, b) => b.diem - a.diem)
+    .filter((x) => x.soTu > 0 || x.lienMach > 0)
+    .sort((a, b) => b.soTu - a.soTu || dung(b.d) - dung(a.d) || b.lienMach - a.lienMach)
     .map((x) => x.d)
 }
 
-/** Khách có tên bắt đầu bằng chữ đang gõ lên trước. */
-export function xepKhachGoiY(ds: Khach[], tuKhoa: string): Khach[] {
+/**
+ * Khách đến nhiều lần lên trước; bằng nhau thì ai đến gần đây hơn, rồi tên khớp sát chữ đang gõ.
+ */
+export function xepKhachGoiY(ds: Khach[], tuKhoa: string, mucDung?: Map<string, MucDungKhach>): Khach[] {
   const q = chuanHoaTen(tuKhoa)
   const bac = (k: Khach) => {
     const ten = chuanHoaTen(k.tenGoc)
     return ten === q ? 0 : ten.startsWith(q) ? 1 : 2
   }
-  return [...ds].sort((a, b) => bac(a) - bac(b) || a.tenHienThi.localeCompare(b.tenHienThi, 'vi'))
+  const lan = (k: Khach) => mucDung?.get(k.id)?.soLan ?? 0
+  const gan = (k: Khach) => mucDung?.get(k.id)?.ganNhat ?? ''
+  return [...ds].sort(
+    (a, b) =>
+      lan(b) - lan(a) || gan(b).localeCompare(gan(a)) || bac(a) - bac(b) || a.tenHienThi.localeCompare(b.tenHienThi, 'vi'),
+  )
+}
+
+/** Ô số điện thoại có chữ nhưng không phải số di động hay cố định 10 chữ số bắt đầu bằng 0. */
+export function soDienThoaiSai(chuoi: string): boolean {
+  return chuoi.trim() !== '' && !chuanHoaSoDienThoai(chuoi).dungDuoc
+}
+
+export const LOI_SO_DIEN_THOAI = 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.'
+
+/**
+ * Trước khi tạo khách mới từ tên và số đã nhập: có cần hỏi lại không, và hỏi về khách nào.
+ * Số đang là của khách đã có thì chỉ ra khách đó. Trùng tên mà số khác với mọi khách cùng tên (ai cũng đã có số)
+ * là người khác, không hỏi. Còn khách cùng tên chưa có số, hoặc không nhập số, thì hỏi.
+ */
+export function kiemKhachMoi(
+  ds: Khach[],
+  ten: string,
+  soTrongO: string,
+): { lyDo: 'trung-so' | 'trung-ten'; khach: Khach[] } | undefined {
+  const so = chuanHoaSoDienThoai(soTrongO).soDienThoai
+  if (so !== undefined) {
+    const cungSo = ds.filter((k) => k.soDienThoai === so)
+    if (cungSo.length > 0) return { lyDo: 'trung-so', khach: cungSo }
+  }
+  const cungTen = khachTrungTen(ds, ten)
+  if (cungTen.length === 0) return undefined
+  if (so === undefined) return { lyDo: 'trung-ten', khach: cungTen }
+  const chuaCoSo = cungTen.filter((k) => !k.dungDuocSo)
+  return chuaCoSo.length > 0 ? { lyDo: 'trung-ten', khach: chuaCoSo } : undefined
 }
 
 /** Gõ toàn số thì đó là số điện thoại, không dùng làm tên khách mới. */

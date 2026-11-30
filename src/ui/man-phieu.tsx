@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CAC_LOC_PHIEU, xemDanhSachPhieu, type LocPhieu } from '../core/danh-sach-phieu.ts'
+import { mucDungKhach } from '../core/muc-dung.ts'
+import { phieuSangCsv } from '../core/xuat-phieu.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import type { Phieu } from '../core/types.ts'
 import { NutDong } from './co-ban.tsx'
 import { escDong } from './dung-co-ban.ts'
-import { docNgay } from './dinh-dang.ts'
+import { docNgay, homNayIso } from './dinh-dang.ts'
+import { taiCsv } from './tai-file.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 import { FormNhanDo } from './form-nhan-do.tsx'
 import { useTrang } from './dung-trang.ts'
@@ -54,6 +57,13 @@ export function ManPhieu(props: {
     [props.phieus, tuKhoa, tu, den, loc, soDong],
   )
   const t = phanTrang.tinh(kq.tong)
+  const mucDung = useMemo(() => mucDungKhach(props.phieus), [props.phieus])
+
+  /** Xuất đúng những phiếu đang lọc, gồm cả mọi trang. */
+  function xuatExcel() {
+    const het = xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay: tu, denNgay: den, loc, soDong: Number.MAX_SAFE_INTEGER })
+    taiCsv(`phieu-${homNayIso()}.csv`, phieuSangCsv(het.hien))
+  }
 
   /** Đổi điều kiện tìm thì quay về trang đầu. */
   function doiTim(dat: (v: string) => void, v: string) {
@@ -70,7 +80,7 @@ export function ManPhieu(props: {
     <div className="man-phieu">
       <div className="khung-form khung-dong" ref={khungForm} hidden={!moForm} onKeyDown={escDong(() => setMoForm(false))}>
         <NutDong nhan="Đóng nhận đồ" onDong={() => setMoForm(false)} />
-        <FormNhanDo khach={props.khach} bangGia={props.hanhDong.bangGia} onNhan={props.onNhan} />
+        <FormNhanDo khach={props.khach} bangGia={props.hanhDong.bangGia} mucDung={mucDung} onNhan={props.onNhan} />
       </div>
       <button
         type="button"
@@ -87,6 +97,9 @@ export function ManPhieu(props: {
       <section className="mds" aria-label="Danh sách phiếu">
         <div className="mds-dau">
           <h2>Danh sách phiếu</h2>
+          <button type="button" className="phu-nut nut-xuat" disabled={kq.tong === 0} onClick={xuatExcel}>
+            Xuất Excel ({kq.tong})
+          </button>
           <button type="button" className="nut-tao" aria-expanded={moForm} onClick={() => setMoForm(!moForm)}>
             {moForm ? 'Đóng form' : '+ Nhận đồ'}
           </button>

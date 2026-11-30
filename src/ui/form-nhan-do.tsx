@@ -1,12 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { ghepMoTa } from '../core/dong-nhan-do.ts'
-import { khachTrungTen, laChuoiSo, laDoiSoKhach, soCanLuu, xepKhachGoiY } from '../core/goi-y-nhan-do.ts'
+import {
+  LOI_SO_DIEN_THOAI,
+  kiemKhachMoi,
+  laChuoiSo,
+  laDoiSoKhach,
+  soCanLuu,
+  soDienThoaiSai,
+  xepKhachGoiY,
+} from '../core/goi-y-nhan-do.ts'
+import { chuanHoaSoDienThoai } from '../core/khach.ts'
+import type { MucDungKhach } from '../core/muc-dung.ts'
 import type { Khach } from '../core/khach.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { ChonDichVuNhan } from './chon-dich-vu.tsx'
+import { giuTrongCuaSo } from './dung-co-ban.ts'
 import { NutDong } from './co-ban.tsx'
 import { useDangGhi } from './dung-co-ban.ts'
 import { docNgay, hienNgay, homNayIso } from './dinh-dang.ts'
@@ -16,12 +27,14 @@ const TOI_DA_HIEN = 8
 
 /**
  * Nhận đồ: gõ tên (hoặc số điện thoại) để gợi ý khách cũ, bấm mới chọn; không bao giờ tự gán.
- * Trùng tên khách đã có thì phải chọn khách cũ hoặc bấm tạo khách mới.
+ * Khách đến nhiều được gợi ý trước. Số đã có người dùng, hoặc trùng tên mà số không đủ để phân biệt,
+ * thì phải chọn khách cũ hoặc bấm tạo khách mới.
  * `onNhan` nhận hàm tạo đầu vào: khách chỉ được tạo hoặc sửa số khi bấm Nhận đồ và dữ liệu hợp lệ.
  */
 export function FormNhanDo(props: {
   khach: DichVuKhach
   bangGia: DichVu[]
+  mucDung: Map<string, MucDungKhach>
   onNhan: (taoDauVao: () => Promise<DauVaoNhanDo>) => Promise<boolean>
 }) {
   const { khach } = props
@@ -30,6 +43,8 @@ export function FormNhanDo(props: {
   const [khachMoi, setKhachMoi] = useState(false)
   const [moGoiY, setMoGoiY] = useState(false)
   const [ketQua, setKetQua] = useState<Khach[]>([])
+  /** Khách đang cần hỏi (cùng số hoặc cùng tên), đưa lên đầu danh sách gợi ý. */
+  const [canHoi, setCanHoi] = useState<Khach[]>([])
   const [sdt, setSdt] = useState('')
   const [capNhatSo, setCapNhatSo] = useState(false)
   const [viTriMoi, setViTriMoi] = useState('')
@@ -40,7 +55,8 @@ export function FormNhanDo(props: {
   const [lan, setLan] = useState(0)
   const [dangGhi, ghi] = useDangGhi()
   const dangTim = ten.trim() !== '' && !chon
-  const ketQuaHien = dangTim ? xepKhachGoiY(ketQua, ten) : []
+  const daXep = dangTim ? xepKhachGoiY(ketQua, ten, props.mucDung) : []
+  const ketQuaHien = dangTim ? [...canHoi, ...daXep.filter((k) => !canHoi.some((x) => x.id === k.id))] : []
   const hienGoiY = moGoiY && dangTim
 
   useEffect(() => {
@@ -61,6 +77,7 @@ export function FormNhanDo(props: {
     setChon(undefined)
     setKhachMoi(false)
     setCapNhatSo(false)
+    setCanHoi([])
     setMoGoiY(true)
     setLoiForm('')
   }
@@ -71,6 +88,7 @@ export function FormNhanDo(props: {
     setSdt(k.soDienThoai ?? (laChuoiSo(sdt) ? sdt : ''))
     setKhachMoi(false)
     setCapNhatSo(false)
+    setCanHoi([])
     setMoGoiY(false)
     setLoiForm('')
   }
@@ -91,10 +109,23 @@ export function FormNhanDo(props: {
       setLoiForm('Nhập tên khách hoặc chọn khách trong gợi ý.')
       return
     }
-    if (!chon && !khachMoi && khachTrungTen(await khach.danhSach(), ten).length > 0) {
-      setMoGoiY(true)
-      setLoiForm('Đã có khách tên này. Chọn khách cũ hoặc bấm "+ Khách mới".')
+    // Số cũ của khách đã chọn giữ nguyên thì không bắt sửa; số mới nhập phải đúng.
+    if (soDienThoaiSai(sdt) && !(chon && chuanHoaSoDienThoai(sdt).soDienThoai === chon.soDienThoai)) {
+      setLoiForm(LOI_SO_DIEN_THOAI)
       return
+    }
+    if (!chon && !khachMoi) {
+      const hoi = kiemKhachMoi(await khach.danhSach(), ten, sdt)
+      if (hoi) {
+        setCanHoi(hoi.khach)
+        setMoGoiY(true)
+        setLoiForm(
+          hoi.lyDo === 'trung-so'
+            ? `Số này đang là của ${hoi.khach.map((k) => k.tenHienThi).join(', ')}. Chọn khách đó hoặc bấm "+ Khách mới".`
+            : 'Đã có khách tên này. Chọn khách cũ hoặc bấm "+ Khách mới".',
+        )
+        return
+      }
     }
     let moTa: string
     try {
@@ -125,6 +156,7 @@ export function FormNhanDo(props: {
       setKhachMoi(false)
       setSdt('')
       setCapNhatSo(false)
+      setCanHoi([])
       setViTriMoi('')
       setDichVu([])
       setGhiChu('')
@@ -171,15 +203,18 @@ export function FormNhanDo(props: {
             />
           </label>
           {hienGoiY && (ketQuaHien.length > 0 || !laChuoiSo(ten)) && (
-            <ul className="tim-dv-ds" aria-label="Khách gợi ý">
+            <ul className="tim-dv-ds" aria-label="Khách gợi ý" ref={giuTrongCuaSo}>
               <li className="tim-dv-dong">
+                <span className="phu">Khách đến nhiều xếp trước</span>
                 <NutDong nhan="Đóng gợi ý khách" onDong={() => setMoGoiY(false)} />
               </li>
               {ketQuaHien.slice(0, TOI_DA_HIEN).map((k) => (
                 <li key={k.id}>
                   <button type="button" onClick={() => dungKhach(k)}>
                     <span>{k.tenHienThi}</span>
-                    <span className="phu">{k.soDienThoai ?? 'chưa có số'}</span>
+                    <span className="phu">
+                      {k.soDienThoai ?? 'chưa có số'} · {props.mucDung.get(k.id)?.soLan ?? 0} lần
+                    </span>
                   </button>
                 </li>
               ))}
@@ -211,10 +246,13 @@ export function FormNhanDo(props: {
             onChange={(e) => {
               setSdt(e.target.value)
               setCapNhatSo(false)
+              setCanHoi([])
+              setLoiForm('')
             }}
           />
         </label>
-        {chon && laDoiSoKhach(chon, sdt) && (
+        {/[^\d\s.-]/.test(sdt) && <p className="loi khach-trang-thai">{LOI_SO_DIEN_THOAI}</p>}
+        {chon && laDoiSoKhach(chon, sdt) && !soDienThoaiSai(sdt) && (
           <label className="hang">
             <input type="checkbox" checked={capNhatSo} onChange={(e) => setCapNhatSo(e.target.checked)} />
             Cập nhật số cho khách

@@ -9,6 +9,11 @@ import { PhanTrang } from './phan-trang.tsx'
 import { NutDong, ThongBaoNoi } from './co-ban.tsx'
 import { escDong, useDangGhi } from './dung-co-ban.ts'
 import './khach.css'
+import { GopKhachTay } from './gop-khach-tay.tsx'
+import { LOI_SO_DIEN_THOAI, soDienThoaiSai } from '../core/goi-y-nhan-do.ts'
+import { chuanHoaSoDienThoai } from '../core/khach.ts'
+import { mucDungKhach, type MucDungKhach } from '../core/muc-dung.ts'
+import type { Phieu } from '../core/types.ts'
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -16,8 +21,10 @@ function thongBaoLoi(e: unknown): string {
 
 type TabKhach = 'tat-ca' | 'thieu-so' | 'goi-y' | 'nhat-ky'
 
-export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
+export function ManHinhKhach(props: { khach: DichVuKhach; phieus: Phieu[]; onDoi: () => void }) {
   const { khach, onDoi } = props
+  const mucDung = mucDungKhach(props.phieus)
+  const [dangGop, setDangGop] = useState<string>()
   const [ds, setDs] = useState<Khach[]>([])
   const [tong, setTong] = useState(0)
   const [canBoSung, setCanBoSung] = useState<Khach[]>([])
@@ -94,6 +101,7 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
   function doiTab(moi: TabKhach) {
     setTab(moi)
     setDangSua(undefined)
+    setDangGop(undefined)
     phanTrang.veDau()
   }
 
@@ -157,7 +165,23 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
                   khach={k}
                   thieuSo={tab === 'thieu-so'}
                   dangSua={dangSua === k.id}
-                  onSua={(mo) => setDangSua(mo ? k.id : undefined)}
+                  onSua={(mo) => {
+                    setDangSua(mo ? k.id : undefined)
+                    setDangGop(undefined)
+                  }}
+                  dangGop={dangGop === k.id}
+                  onMoGop={(mo) => {
+                    setDangGop(mo ? k.id : undefined)
+                    setDangSua(undefined)
+                  }}
+                  dichVuKhach={khach}
+                  mucDung={mucDung}
+                  onGop={(giuLai, bo) =>
+                    chay(
+                      () => khach.gop({ giuLai: giuLai.id, gopVao: [bo.id], xacNhan: true }),
+                      `Đã gộp "${bo.tenHienThi}" vào "${giuLai.tenHienThi}".`,
+                    )
+                  }
                   onLuu={(d) => chay(() => khach.capNhat(k.id, d), 'Đã lưu thông tin khách.')}
                   onDongY={(v) => void chay(() => khach.datDongYNhanTin(k.id, v))}
                 />
@@ -213,6 +237,11 @@ function DongKhach(props: {
   onSua: (mo: boolean) => void
   onLuu: (d: { ten?: string; viTri?: string; soDienThoai?: string }) => Promise<boolean>
   onDongY: (v: boolean) => void
+  dangGop: boolean
+  onMoGop: (mo: boolean) => void
+  dichVuKhach: DichVuKhach
+  mucDung: Map<string, MucDungKhach>
+  onGop: (giuLai: Khach, bo: Khach) => Promise<boolean>
 }) {
   const { khach: k } = props
   return (
@@ -239,6 +268,24 @@ function DongKhach(props: {
       >
         Sửa
       </button>
+      <button
+        type="button"
+        className="phu-nut"
+        aria-label={`Gộp ${k.tenHienThi} với khách khác`}
+        aria-expanded={props.dangGop}
+        onClick={() => props.onMoGop(!props.dangGop)}
+      >
+        Gộp với khách khác
+      </button>
+      {props.dangGop && (
+        <GopKhachTay
+          khach={props.dichVuKhach}
+          goc={k}
+          mucDung={props.mucDung}
+          onGop={props.onGop}
+          onDong={() => props.onMoGop(false)}
+        />
+      )}
       {props.dangSua && <FormSuaKhach khach={k} onLuu={props.onLuu} onDong={() => props.onSua(false)} />}
     </li>
   )
@@ -253,6 +300,7 @@ function FormSuaKhach(props: {
   const [ten, setTen] = useState(k.tenGoc)
   const [viTri, setViTri] = useState(k.viTri ?? '')
   const [sdt, setSdt] = useState(k.soDienThoai ?? '')
+  const [loiSo, setLoiSo] = useState(false)
   const [dangGhi, ghi] = useDangGhi()
 
   return (
@@ -262,6 +310,11 @@ function FormSuaKhach(props: {
       onKeyDown={escDong(props.onDong)}
       onSubmit={(e) => {
         e.preventDefault()
+        // Giữ nguyên số cũ (dù sai) thì không chặn việc sửa tên.
+        if (soDienThoaiSai(sdt) && chuanHoaSoDienThoai(sdt).soDienThoai !== k.soDienThoai) {
+          setLoiSo(true)
+          return
+        }
         void ghi(async () => {
           if (await props.onLuu({ ten, viTri, soDienThoai: sdt })) props.onDong()
         })
@@ -278,8 +331,20 @@ function FormSuaKhach(props: {
       </label>
       <label>
         Số điện thoại
-        <input value={sdt} onChange={(e) => setSdt(e.target.value)} inputMode="tel" />
+        <input
+          value={sdt}
+          onChange={(e) => {
+            setSdt(e.target.value)
+            setLoiSo(false)
+          }}
+          inputMode="tel"
+        />
       </label>
+      {loiSo && (
+        <p role="alert" className="loi">
+          {LOI_SO_DIEN_THOAI}
+        </p>
+      )}
       <button type="submit" disabled={dangGhi}>
         {dangGhi ? 'Đang lưu…' : 'Lưu'}
       </button>
@@ -298,6 +363,7 @@ function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => P
   const [viTri, setViTri] = useState('')
   const [sdt, setSdt] = useState('')
   const [giong, setGiong] = useState<Khach[]>([])
+  const [loiSo, setLoiSo] = useState(false)
   const [dangGhi, ghi] = useDangGhi()
 
   useEffect(() => {
@@ -312,6 +378,10 @@ function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => P
 
   function gui(e: FormEvent) {
     e.preventDefault()
+    if (soDienThoaiSai(sdt)) {
+      setLoiSo(true)
+      return
+    }
     void ghi(async () => {
       // Lỗi thì giữ nguyên chữ đã gõ để sửa.
       if (!(await props.onThem({ ten, viTri: viTri || undefined, soDienThoai: sdt || undefined }))) return
@@ -339,8 +409,20 @@ function FormThemKhach(props: { khach: DichVuKhach; onThem: (d: DauVaoForm) => P
       </label>
       <label>
         Số điện thoại (không bắt buộc)
-        <input value={sdt} onChange={(e) => setSdt(e.target.value)} inputMode="tel" />
+        <input
+          value={sdt}
+          onChange={(e) => {
+            setSdt(e.target.value)
+            setLoiSo(false)
+          }}
+          inputMode="tel"
+        />
       </label>
+      {loiSo && (
+        <p role="alert" className="loi">
+          {LOI_SO_DIEN_THOAI}
+        </p>
+      )}
       <button type="submit" disabled={dangGhi}>
         {dangGhi ? 'Đang thêm…' : 'Thêm khách'}
       </button>
@@ -357,7 +439,7 @@ function SoNhanh(props: { khach: Khach; onLuu: (sdt: string) => Promise<boolean>
       className="kh-nhanh"
       onSubmit={(e) => {
         e.preventDefault()
-        if (sdt.trim() !== '') void ghi(() => props.onLuu(sdt))
+        if (sdt.trim() !== '' && !soDienThoaiSai(sdt)) void ghi(() => props.onLuu(sdt))
       }}
     >
       <input
@@ -367,7 +449,7 @@ function SoNhanh(props: { khach: Khach; onLuu: (sdt: string) => Promise<boolean>
         onChange={(e) => setSdt(e.target.value)}
         inputMode="tel"
       />
-      <button type="submit" disabled={dangGhi}>
+      <button type="submit" disabled={dangGhi || soDienThoaiSai(sdt)} title={soDienThoaiSai(sdt) ? LOI_SO_DIEN_THOAI : undefined}>
         Lưu số
       </button>
     </form>

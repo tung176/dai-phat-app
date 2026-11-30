@@ -13,3 +13,9 @@
 .kh-nhanh input { width: 170px; }
 .kh-sua { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; border-top: 1px solid #dfe2e7; padding: 10px 40px 2px 0; }
 .kh-sua label { display: grid; gap: 4px; flex: 1 1 180px; }
+.kh-sua .loi { flex: 1 0 100%; margin: 0; }
+.kh-gop { flex: 1 0 100%; display: grid; gap: 8px; border-top: 1px solid #dfe2e7; padding: 10px 40px 2px 0; }
+.kh-gop p { margin: 0; }
+.kh-gop .o-tim { margin: 0; }
+.kh-gop-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kh-gop-ds button { width: 100%; text-align: left; }

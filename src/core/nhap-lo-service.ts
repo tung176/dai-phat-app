@@ -10,7 +10,7 @@ import type { KhoPhieu } from './kho-phieu.ts'
 import type { DongThayDoi, GiaTriJson, KhoNhatKyPhieu, ThoiDiem } from './nhat-ky-phieu.ts'
 import type { BangDoiChieu, DongSo, TruongO } from './nhap-lo.ts'
 import { khopDongDaNhap, oKhacNhau, timTrung, trungTrongBang, type DongCanSoTrung, type MucTrung, type OKhac } from './nhap-lo-trung.ts'
-import { soCanLuu } from './goi-y-nhan-do.ts'
+import { LOI_SO_DIEN_THOAI, soCanLuu, soDienThoaiSai } from './goi-y-nhan-do.ts'
 import type { ChiTietTien } from './tinh-tien.ts'
 import type { DichVuPhieu } from './phieu-service.ts'
 import type { DichVuSuaSai } from './sua-sai-service.ts'
@@ -255,6 +255,7 @@ function gopDong(nhom: NhomDong): {
   const chuyenKhoan = dong.some((d) => d.chuyenKhoan)
 
   if (ten === '') lyDoHoi.push('Thiếu tên khách.')
+  if (soDienThoai !== undefined && soDienThoaiSai(soDienThoai)) lyDoHoi.push(LOI_SO_DIEN_THOAI)
   if (moTa === '') lyDoHoi.push('Thiếu mô tả đồ.')
   if (ngayNhan === undefined) lyDoHoi.push('Thiếu ngày nhận.')
   if (ngayNhan && ngayTra && ngayTra < ngayNhan) lyDoHoi.push('Ngày trả trước ngày nhận.')

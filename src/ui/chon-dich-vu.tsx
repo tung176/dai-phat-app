@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { goiYTienTuKg } from '../core/dong-nhan-do.ts'
 import { goiYDichVu } from '../core/goi-y-nhan-do.ts'
 import { useNguongChenh } from './bang-gia-dung.ts'
 import { NutDong } from './co-ban.tsx'
+import { MucDungDichVu } from './dung-muc-dung.ts'
+import { giuTrongCuaSo } from './dung-co-ban.ts'
 import { hienTien } from './dinh-dang.ts'
 import { docKg, docSo, doiDong, dongMoi, tinhFormTien, type DongNhan, type DongTien, type FormTien } from './form-tien.ts'
 import './chon-dich-vu.css'
@@ -14,7 +16,8 @@ const moTaGia = (d: DichVu) => `${hienTien(d.donGia)}${d.kieu === 'kg' ? '/kg' :
 export function OTimDichVu(props: { bangGia: DichVu[]; nhan: string; onChon: (d: DichVu) => void }) {
   const [tu, setTu] = useState('')
   const [mo, setMo] = useState(false)
-  const khop = goiYDichVu(props.bangGia, tu)
+  const soDung = useContext(MucDungDichVu)
+  const khop = goiYDichVu(props.bangGia, tu, soDung)
 
   function chon(d: DichVu) {
     props.onChon(d)
@@ -54,15 +57,19 @@ export function OTimDichVu(props: { bangGia: DichVu[]; nhan: string; onChon: (d:
         }}
       />
       {mo && (
-        <ul className="tim-dv-ds" aria-label="Dịch vụ trong bảng giá">
+        <ul className="tim-dv-ds" aria-label="Dịch vụ trong bảng giá" ref={giuTrongCuaSo}>
           <li className="tim-dv-dong">
+            <span className="phu">Dùng nhiều xếp trước</span>
             <NutDong nhan="Đóng danh sách dịch vụ" onDong={() => setMo(false)} />
           </li>
           {khop.map((d) => (
             <li key={d.ma}>
               <button type="button" onClick={() => chon(d)}>
                 <span>{d.ten}</span>
-                <span className="phu">{moTaGia(d)}</span>
+                <span className="phu">
+                  {moTaGia(d)}
+                  {soDung.get(d.ma) ? ` · ${soDung.get(d.ma)} phiếu` : ''}
+                </span>
               </button>
             </li>
           ))}
