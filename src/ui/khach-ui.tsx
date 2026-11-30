@@ -4,6 +4,8 @@ import type { DichVuKhach } from '../core/khach-service.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { hienNgay } from './dinh-dang.ts'
 import { GoiYGop } from './goi-y-gop-ui.tsx'
+import { useTrang } from './dung-trang.ts'
+import { PhanTrang } from './phan-trang.tsx'
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -20,6 +22,10 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
   const [thongBao, setThongBao] = useState('')
 
   const [lan, setLan] = useState(0)
+  const trangThieuSo = useTrang()
+  const trangKhach = useTrang()
+  const tThieu = trangThieuSo.tinh(canBoSung.length)
+  const tKhach = trangKhach.tinh(ds.length)
 
   // Danh sách khách tải lại mỗi lần gõ tìm; gợi ý gộp và các mục khác chỉ tải lại khi dữ liệu đổi (không tính lại mỗi phím).
   useEffect(() => {
@@ -84,7 +90,7 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
         <p>Khách nào cũng có số dùng được.</p>
       ) : (
         <ul className="ds">
-          {canBoSung.map((k) => (
+          {canBoSung.slice(tThieu.tu, tThieu.den).map((k) => (
             <DongBoSung
               key={k.id}
               khach={k}
@@ -93,19 +99,26 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
           ))}
         </ul>
       )}
+      <PhanTrang t={tThieu} tong={canBoSung.length} donVi="khách thiếu số" />
 
       <GoiYGop goiY={goiY} onGop={xacNhanGop} />
 
       <h2>Danh sách khách ({ds.length})</h2>
       <label>
         Tìm theo tên, vị trí, số điện thoại
-        <input value={tim} onChange={(e) => setTim(e.target.value)} />
+        <input
+          value={tim}
+          onChange={(e) => {
+            setTim(e.target.value)
+            trangKhach.veDau()
+          }}
+        />
       </label>
       {ds.length === 0 ? (
         <p>Không có khách nào.</p>
       ) : (
         <ul className="ds">
-          {ds.map((k) => (
+          {ds.slice(tKhach.tu, tKhach.den).map((k) => (
             <li key={k.id} className="phieu">
               <div className="dau">
                 <strong>{k.tenHienThi}</strong>
@@ -127,6 +140,7 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
           ))}
         </ul>
       )}
+      <PhanTrang t={tKhach} tong={ds.length} donVi="khách" />
 
       <h2>Nhật ký gộp</h2>
       {nhatKy.length === 0 ? (

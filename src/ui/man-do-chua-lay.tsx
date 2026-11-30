@@ -3,6 +3,8 @@ import { doChuaLay, docNguong, type NguongCanhBao } from '../core/danh-sach-phie
 import type { Phieu } from '../core/types.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 
+import { useTrang } from './dung-trang.ts'
+import { PhanTrang } from './phan-trang.tsx'
 import './man-danh-sach.css'
 
 const KHOA_NGUONG = 'giat-la.nguong-canh-bao'
@@ -31,6 +33,9 @@ function luuNguong(n: NguongCanhBao): void {
 export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong: HanhDongPhieu }) {
   const [nguong, setNguong] = useState<NguongCanhBao>(docNguongDaLuu)
   const chuaLay = useMemo(() => doChuaLay(props.phieus, props.homNay, nguong), [props.phieus, props.homNay, nguong])
+
+  const phanTrang = useTrang()
+  const t = phanTrang.tinh(chuaLay.length)
 
   function doiNguong(khoa: keyof NguongCanhBao, v: string) {
     const so = Number(v)
@@ -69,11 +74,12 @@ export function ManDoChuaLay(props: { phieus: Phieu[]; homNay: string; hanhDong:
         <p>Không có đồ nào còn ở tiệm.</p>
       ) : (
         <ul className="ds">
-          {chuaLay.map(({ phieu, soNgay, quaNguong }) => (
+          {chuaLay.slice(t.tu, t.den).map(({ phieu, soNgay, quaNguong }) => (
             <DongPhieu key={phieu.id} phieu={phieu} hanhDong={props.hanhDong} ton={{ soNgay, quaNguong }} />
           ))}
         </ul>
       )}
+      <PhanTrang t={t} tong={chuaLay.length} donVi="phiếu" />
     </section>
   )
 }

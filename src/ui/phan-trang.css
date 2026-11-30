@@ -1,0 +1,6 @@
+.phan-trang { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #dfe2e7; font-size: .9rem; }
+.pt-dong, .pt-nut { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pt-dong select { padding: 4px 8px; }
+.phan-trang .pt-nut button { background: #fff; color: #1f5fd6; border-color: #1f5fd6; min-width: 40px; padding: 6px 10px; font-weight: 700; }
+.phan-trang .pt-nut button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 760px) { .phan-trang { justify-content: center; } }

@@ -1,10 +1,23 @@
-.bg { display: grid; gap: 12px; }
+.bg { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .bg h2, .bg h3 { margin: 0; }
 .bg h3 { font-size: 1rem; }
+.bg > p { margin: 0; }
+.bg-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bg-khung { background: #fff; border: 1px solid #d5dbe1; border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
+.bg-khung[hidden] { display: none; }
 .bg-form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .bg-rong { grid-column: 1 / -1; }
-.bg-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.bg-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
 .bg-ds li { background: #fff; border: 1px solid #d5dbe1; border-left: 4px solid #0b6e4f; border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; align-content: start; }
 .bg-ds li.bg-ngung { border-left-color: #9aa5b1; opacity: .8; }
-@media (max-width: 480px) { .bg-ds { grid-template-columns: 1fr; } }
+.bg-gia { display: grid; gap: 2px; }
+/* Danh sách đủ rộng: mỗi dịch vụ một dòng, từ trái qua phải: tên, kiểu tính, giá, các nút. Khung sửa chiếm cả dòng. */
+@container (min-width: 960px) {
+  .bg-ds li { grid-template-columns: minmax(260px, 2fr) minmax(190px, 1fr) minmax(180px, 1fr) minmax(0, 2.6fr); gap: 12px; align-items: center; }
+  .bg-ds li > .bg-form { grid-column: 1 / -1; }
+  .bg-ds li .dau { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .bg-ds li .bg-nut { margin-top: 0; }
+}
+@container (min-width: 1450px) {
+  .bg-ds li { grid-template-columns: minmax(260px, 1.5fr) minmax(180px, 1fr) minmax(180px, 1fr) 960px; }
+}

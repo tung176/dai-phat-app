@@ -4,6 +4,8 @@ import type { BanGhiDichVu } from '../core/kho-dich-vu.ts'
 import { LoiNghiepVu } from '../core/types.ts'
 import { OChinhNguong } from './nhap-lich-su-ui.tsx'
 import { hienTien } from './dinh-dang.ts'
+import { useTrang } from './dung-trang.ts'
+import { PhanTrang } from './phan-trang.tsx'
 import './bang-gia.css'
 
 const TEN_KIEU = { kg: 'Tính theo kg', 'so-luong': 'Tính theo số lượng' } as const
@@ -122,6 +124,9 @@ export function ManBangGia(props: {
   const { bangGia } = props
   const [ds, setDs] = useState<BanGhiDichVu[]>([])
   const [dangSua, setDangSua] = useState<string>()
+  const [moThem, setMoThem] = useState(false)
+  const phanTrang = useTrang()
+  const t = phanTrang.tinh(ds.length)
   const [loi, setLoi] = useState('')
   const [thongBao, setThongBao] = useState('')
   const [dangDay, setDangDay] = useState(false)
@@ -164,12 +169,17 @@ export function ManBangGia(props: {
 
   return (
     <section className="bg" aria-label="Bảng giá">
-      <h2>Bảng giá dịch vụ</h2>
+      <div className="bg-dau">
+        <h2>Bảng giá dịch vụ</h2>
+        <button type="button" aria-expanded={moThem} onClick={() => setMoThem(!moThem)}>
+          {moThem ? 'Đóng form' : '+ Thêm dịch vụ'}
+        </button>
+      </div>
       <p className="phu">
         Form chốt tiền chỉ hiện dịch vụ đang dùng. Dịch vụ ngừng dùng vẫn giữ trong phiếu cũ.
       </p>
 
-      <div className="bg-khung">
+      <div className="bg-khung" hidden={!moThem}>
         <h3>Thêm dịch vụ mới</h3>
         <FormDichVu
           goi="Thêm dịch vụ"
@@ -188,7 +198,7 @@ export function ManBangGia(props: {
         <p>Chưa có dịch vụ nào. Thêm ở trên, hoặc nhập bảng giá từ KiotViet ở màn Nhập lịch sử.</p>
       ) : (
         <ul className="bg-ds">
-          {ds.map((d) => (
+          {ds.slice(t.tu, t.den).map((d) => (
             <li key={d.id} className={d.dangDung ? undefined : 'bg-ngung'}>
               {dangSua === d.id ? (
                 <FormDichVu
@@ -211,13 +221,20 @@ export function ManBangGia(props: {
                     <span className="nhan">{d.dangDung ? 'Đang dùng' : 'Ngừng dùng'}</span>
                   </div>
                   <div className="phu">
-                    {TEN_KIEU[d.kieu]} · {hienTien(d.donGia)}
-                    {d.kieu === 'kg' ? '/kg' : '/cái'}
-                    {d.toiThieu && ` · dưới ${d.toiThieu.duoiKg}kg tính ${hienTien(d.toiThieu.tien)}`}
-                    {d.canhBaoTuKg !== undefined && ` · cảnh báo từ ${d.canhBaoTuKg}kg`}
+                    {TEN_KIEU[d.kieu]}
                     {d.nhom && ` · ${d.nhom}`}
                   </div>
-                  <div className="hang">
+                  <div className="bg-gia">
+                    <strong>
+                      {hienTien(d.donGia)}
+                      {d.kieu === 'kg' ? '/kg' : '/cái'}
+                    </strong>
+                    {d.toiThieu && (
+                      <span className="phu">{`dưới ${d.toiThieu.duoiKg}kg tính ${hienTien(d.toiThieu.tien)}`}</span>
+                    )}
+                    {d.canhBaoTuKg !== undefined && <span className="phu">{`cảnh báo từ ${d.canhBaoTuKg}kg`}</span>}
+                  </div>
+                  <div className="hang bg-nut">
                     <button type="button" className="phu-nut" onClick={() => setDangSua(d.id)}>
                       Sửa {d.ten}
                     </button>
@@ -240,6 +257,7 @@ export function ManBangGia(props: {
           ))}
         </ul>
       )}
+      <PhanTrang t={t} tong={ds.length} donVi="dịch vụ" />
 
       <div className="bg-khung">
         <h3>Đồng bộ lên tab Dịch vụ</h3>

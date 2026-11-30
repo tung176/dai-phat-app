@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import { CAC_LOC_PHIEU, SO_DONG_MOI_TRANG, xemDanhSachPhieu, type LocPhieu } from '../core/danh-sach-phieu.ts'
+import { CAC_LOC_PHIEU, xemDanhSachPhieu, type LocPhieu } from '../core/danh-sach-phieu.ts'
 import type { DichVuKhach } from '../core/khach-service.ts'
 import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import type { Phieu } from '../core/types.ts'
 import { docNgay } from './dinh-dang.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 import { FormNhanDo } from './form-nhan-do.tsx'
+import { useTrang } from './dung-trang.ts'
+import { PhanTrang } from './phan-trang.tsx'
 import './man-danh-sach.css'
 
 /** Màn Phiếu: nhận đồ, và MỘT danh sách duy nhất vừa xem vừa thao tác (chốt tiền, trả khách, sửa sai, đóng phiếu). */
@@ -15,8 +17,10 @@ export function ManPhieu(props: {
   hanhDong: HanhDongPhieu
   onNhan: (taoDauVao: () => Promise<DauVaoNhanDo>) => Promise<boolean>
 }) {
+  const [moForm, setMoForm] = useState(false)
   const [loc, setLoc] = useState<LocPhieu>('Còn việc')
-  const [soDong, setSoDong] = useState(SO_DONG_MOI_TRANG)
+  const phanTrang = useTrang()
+  const soDong = phanTrang.trangMuon * phanTrang.moiTrang
   const [tuKhoa, setTuKhoa] = useState('')
   const [tuNgay, setTuNgay] = useState('')
   const [denNgay, setDenNgay] = useState('')
@@ -25,28 +29,48 @@ export function ManPhieu(props: {
   const den = denNgay.trim() ? docNgay(denNgay) : undefined
   const loiNgay = (tuNgay.trim() && !tu) || (denNgay.trim() && !den)
 
-  // Lọc, đếm và cắt trang trong một lượt; chỉ vẽ `soDong` dòng nên gõ tìm kiếm không phải dựng cả nghìn dòng.
+  // Lọc, đếm và cắt trong một lượt; chỉ vẽ các dòng của trang đang xem nên gõ tìm kiếm không phải dựng cả nghìn dòng.
   const kq = useMemo(
     () => xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay: tu, denNgay: den, loc, soDong }),
     [props.phieus, tuKhoa, tu, den, loc, soDong],
   )
+  const t = phanTrang.tinh(kq.tong)
 
   /** Đổi điều kiện tìm thì quay về trang đầu. */
   function doiTim(dat: (v: string) => void, v: string) {
     dat(v)
-    setSoDong(SO_DONG_MOI_TRANG)
+    phanTrang.veDau()
   }
 
   function doiLoc(l: LocPhieu) {
     setLoc(l)
-    setSoDong(SO_DONG_MOI_TRANG)
+    phanTrang.veDau()
   }
 
   return (
     <div className="man-phieu">
-      <FormNhanDo khach={props.khach} onNhan={props.onNhan} />
+      <div className="khung-form" hidden={!moForm}>
+        <FormNhanDo khach={props.khach} onNhan={props.onNhan} />
+      </div>
+      <button
+        type="button"
+        className="nut-noi"
+        aria-label={moForm ? 'Đóng form nhận đồ' : 'Nhận đồ mới'}
+        aria-expanded={moForm}
+        onClick={() => {
+          setMoForm(!moForm)
+          window.scrollTo(0, 0)
+        }}
+      >
+        {moForm ? '×' : '+'}
+      </button>
       <section className="mds" aria-label="Danh sách phiếu">
-        <h2>Danh sách phiếu</h2>
+        <div className="mds-dau">
+          <h2>Danh sách phiếu</h2>
+          <button type="button" className="nut-tao" aria-expanded={moForm} onClick={() => setMoForm(!moForm)}>
+            {moForm ? 'Đóng form' : '+ Nhận đồ'}
+          </button>
+        </div>
         <div className="mds-tim">
           <label>
             Tìm theo tên khách hoặc ghi chú vị trí
@@ -77,16 +101,12 @@ export function ManPhieu(props: {
           <p>{props.phieus.length === 0 ? 'Chưa có phiếu nào.' : 'Không có phiếu nào khớp.'}</p>
         ) : (
           <ul className="ds">
-            {kq.hien.map((p) => (
+            {kq.hien.slice(t.tu, t.den).map((p) => (
               <DongPhieu key={p.id} phieu={p} hanhDong={props.hanhDong} />
             ))}
           </ul>
         )}
-        {kq.conLai > 0 && (
-          <button type="button" className="xem-them" onClick={() => setSoDong(soDong + SO_DONG_MOI_TRANG)}>
-            Xem thêm {Math.min(SO_DONG_MOI_TRANG, kq.conLai)} phiếu (còn {kq.conLai})
-          </button>
-        )}
+        <PhanTrang t={t} tong={kq.tong} donVi="phiếu" />
       </section>
     </div>
   )

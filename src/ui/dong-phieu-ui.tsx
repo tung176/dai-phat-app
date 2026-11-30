@@ -47,83 +47,87 @@ export function DongPhieu(props: {
           <span className="nhan">{p.nhan}</span>
         </span>
       </div>
-      <div>
+      <div className="mo-ta">
         {p.moTa}
         {p.ghiChu ? ` (${p.ghiChu})` : ''}
       </div>
-      <div className="phu">
-        Nhận {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
-        {p.tongTien !== undefined && ` · ${hienTien(p.tongTien)}`}
-        {p.ngayTra && p.phuongThuc && ` · Trả ${hienNgay(p.ngayTra)} (${TEN_PHUONG_THUC[p.phuongThuc]})`}
-      </div>
-      {props.ton && (
-        <div className="ton">
-          {props.ton.soNgay} ngày ở tiệm{props.ton.quaNguong ? ' - quá hạn' : ''}
-        </div>
-      )}
-      {(p.thayTheCho || p.thayTheBoi) && (
+      <div className="thong-tin">
         <div className="phu">
-          {p.thayTheCho && `Thay thế phiếu ${p.thayTheCho}. `}
-          {p.thayTheBoi && `Đã được thay bằng phiếu ${p.thayTheBoi}.`}
+          Nhận {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
+          {p.tongTien !== undefined && ` · ${hienTien(p.tongTien)}`}
+          {p.ngayTra && p.phuongThuc && ` · Trả ${hienNgay(p.ngayTra)} (${TEN_PHUONG_THUC[p.phuongThuc]})`}
         </div>
-      )}
-      <BangSuaSai phieu={p} suaSai={h.suaSai} congTac={h.congTac} chay={h.chay} />
-      {p.nhan === 'Chưa tính tiền' && (
-        <FormChotTien
-          tenKhach={p.khach.ten}
-          bangGia={h.bangGia}
-          onChot={(tien, chiTiet) => h.onChot(p.id, tien, chiTiet)}
-        />
-      )}
-      {p.nhan === 'Chờ trả khách' && (
-        <form
-          className="hang"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const iso = docNgay(ngayTra)
-            if (!iso) {
-              setLoiNgay('Ngày trả cần theo dạng dd/mm/yyyy.')
-              return
-            }
-            setLoiNgay('')
-            void h.onTra(p.id, iso, pt)
-          }}
-        >
-          <input
-            aria-label={`Ngày trả ${p.khach.ten}`}
-            value={ngayTra}
-            onChange={(e) => setNgayTra(e.target.value)}
-            inputMode="numeric"
+        {props.ton && (
+          <div className="ton">
+            {props.ton.soNgay} ngày ở tiệm{props.ton.quaNguong ? ' - quá hạn' : ''}
+          </div>
+        )}
+        {(p.thayTheCho || p.thayTheBoi) && (
+          <div className="phu">
+            {p.thayTheCho && `Thay thế phiếu ${p.thayTheCho}. `}
+            {p.thayTheBoi && `Đã được thay bằng phiếu ${p.thayTheBoi}.`}
+          </div>
+        )}
+      </div>
+      <div className="thao-tac">
+        <BangSuaSai phieu={p} suaSai={h.suaSai} congTac={h.congTac} chay={h.chay} />
+        {p.nhan === 'Chưa tính tiền' && (
+          <FormChotTien
+            tenKhach={p.khach.ten}
+            bangGia={h.bangGia}
+            onChot={(tien, chiTiet) => h.onChot(p.id, tien, chiTiet)}
           />
-          <select
-            aria-label={`Phương thức ${p.khach.ten}`}
-            value={pt}
-            onChange={(e) => setPt(e.target.value as PhuongThuc)}
+        )}
+        {p.nhan === 'Chờ trả khách' && (
+          <form
+            className="hang"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const iso = docNgay(ngayTra)
+              if (!iso) {
+                setLoiNgay('Ngày trả cần theo dạng dd/mm/yyyy.')
+                return
+              }
+              setLoiNgay('')
+              void h.onTra(p.id, iso, pt)
+            }}
           >
-            <option value="tien-mat">Tiền mặt</option>
-            <option value="chuyen-khoan">Chuyển khoản</option>
-          </select>
-          <button type="submit">Trả khách</button>
-          {loiNgay && (
-            <span role="alert" className="loi">
-              {loiNgay}
-            </span>
-          )}
-        </form>
-      )}
-      {conODoTiem && !dangDong && (
-        <button type="button" className="phu-nut dong-phieu-nut" onClick={() => setDangDong(true)}>
-          Đóng phiếu {p.khach.ten}
-        </button>
-      )}
-      {conODoTiem && dangDong && (
-        <FormLyDo
-          nhan="Lý do đóng phiếu (ví dụ: khách đã lấy đồ từ lâu, không còn đồ ở tiệm)"
-          goi="Đóng phiếu"
-          onXacNhan={(lyDo) => h.onDong(p.id, `Đóng phiếu: ${lyDo.trim()}`)}
-          onDong={() => setDangDong(false)}
-        />
-      )}
+            <input
+              aria-label={`Ngày trả ${p.khach.ten}`}
+              value={ngayTra}
+              onChange={(e) => setNgayTra(e.target.value)}
+              inputMode="numeric"
+            />
+            <select
+              aria-label={`Phương thức ${p.khach.ten}`}
+              value={pt}
+              onChange={(e) => setPt(e.target.value as PhuongThuc)}
+            >
+              <option value="tien-mat">Tiền mặt</option>
+              <option value="chuyen-khoan">Chuyển khoản</option>
+            </select>
+            <button type="submit">Trả khách</button>
+            {loiNgay && (
+              <span role="alert" className="loi">
+                {loiNgay}
+              </span>
+            )}
+          </form>
+        )}
+        {conODoTiem && !dangDong && (
+          <button type="button" className="phu-nut dong-phieu-nut" onClick={() => setDangDong(true)}>
+            Đóng phiếu {p.khach.ten}
+          </button>
+        )}
+        {conODoTiem && dangDong && (
+          <FormLyDo
+            nhan="Lý do đóng phiếu (ví dụ: khách đã lấy đồ từ lâu, không còn đồ ở tiệm)"
+            goi="Đóng phiếu"
+            onXacNhan={(lyDo) => h.onDong(p.id, `Đóng phiếu: ${lyDo.trim()}`)}
+            onDong={() => setDangDong(false)}
+          />
+        )}
+      </div>
     </li>
   )
 }

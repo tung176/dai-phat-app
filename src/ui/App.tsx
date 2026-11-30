@@ -31,22 +31,21 @@ type Man =
   | 'bang-gia'
   | 'cai-dat'
 
-/** Việc hằng ngày của chủ tiệm. */
-const MAN_HANG_NGAY: Array<[Man, string]> = [
+/** Menu ngang trên máy tính, việc dùng hằng ngày xếp trước. */
+const MENU: Array<[Man, string]> = [
   ['phieu', 'Phiếu'],
   ['do-chua-lay', 'Đồ chưa lấy'],
   ['khach', 'Khách'],
+  ['bang-gia', 'Bảng giá'],
   ['bao-cao', 'Báo cáo'],
-]
-/** Việc ít dùng hơn. */
-const MAN_IT_DUNG: Array<[Man, string]> = [
+  ['nhom-khach', 'Nhóm khách'],
   ['nhap-lo', 'Nhập lô từ sổ'],
   ['nhap-lich-su', 'Nhập lịch sử'],
-  ['nhom-khach', 'Nhóm khách'],
   ['xem-lai', 'Xem lại thay đổi'],
-  ['bang-gia', 'Bảng giá'],
   ['cai-dat', 'Cài đặt'],
 ]
+/** Thanh tab dưới đáy trên điện thoại; các màn còn lại nằm trong "Khác". */
+const TAB_DIEN_THOAI: Man[] = ['phieu', 'do-chua-lay', 'khach', 'bao-cao']
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -59,7 +58,7 @@ export default function App() {
   const dv = he.phieu
   const [luuNguongNhom] = useState(() => taoLuuNguongNhom(localStorage))
   const [man, setMan] = useState<Man>('phieu')
-  const [moItDung, setMoItDung] = useState(false)
+  const [moKhac, setMoKhac] = useState(false)
   const [ds, setDs] = useState<Phieu[]>([])
   const [loi, setLoi] = useState('')
   const [chuaXem, setChuaXem] = useState(0)
@@ -119,6 +118,13 @@ export default function App() {
   const doiDs = () => void dv.danhSach().then(setDs)
   const doiGiamSat = () => void lamMoiGiamSat(he)
 
+  function chonMan(m: Man) {
+    setMan(m)
+    setLoi('')
+    setMoKhac(false)
+    window.scrollTo(0, 0)
+  }
+
   function nutMan([m, ten]: [Man, string]) {
     const dem = m === 'do-chua-lay' ? soDoChuaLay : m === 'xem-lai' ? chuaXem : 0
     return (
@@ -127,10 +133,7 @@ export default function App() {
         type="button"
         aria-pressed={man === m}
         aria-current={man === m ? 'page' : undefined}
-        onClick={() => {
-          setMan(m)
-          setLoi('')
-        }}
+        onClick={() => chonMan(m)}
       >
         {ten}
         {dem > 0 && (
@@ -142,31 +145,19 @@ export default function App() {
     )
   }
 
-  const itDungDangMo = moItDung || MAN_IT_DUNG.some(([m]) => m === man)
-
   return (
     <div className="khung">
       <header className="khung-dau">
-        <h1>Đại Phát - Giặt là</h1>
-        <ChiBaoDongBo trangThai={trangThaiDongBo} onMoCaiDat={() => setMan('cai-dat')} />
+        <h1>
+          <span className="khung-logo" aria-hidden="true">
+            GĐ
+          </span>
+          Giặt Là Đại Phát
+        </h1>
+        <ChiBaoDongBo trangThai={trangThaiDongBo} onMoCaiDat={() => chonMan('cai-dat')} />
       </header>
       <nav className="khung-nav" aria-label="Màn hình">
-        <div className="khung-nhom" role="group" aria-label="Việc hằng ngày">
-          <h2 className="khung-nhom-tieu">Hằng ngày</h2>
-          <div className="khung-nut">{MAN_HANG_NGAY.map(nutMan)}</div>
-        </div>
-        <div className="khung-nhom" role="group" aria-label="Việc ít dùng" data-mo={itDungDangMo}>
-          <button
-            type="button"
-            className="khung-nhom-tieu khung-gap"
-            aria-expanded={itDungDangMo}
-            onClick={() => setMoItDung(!itDungDangMo)}
-          >
-            Việc ít dùng {itDungDangMo ? '▴' : '▾'}
-            {!itDungDangMo && chuaXem > 0 && <span className="so-chua-xem">{chuaXem}</span>}
-          </button>
-          <div className="khung-nut khung-it-dung">{MAN_IT_DUNG.map(nutMan)}</div>
-        </div>
+        {MENU.map(nutMan)}
       </nav>
       <main className="khung-noi-dung">
         {(man === 'phieu' || man === 'do-chua-lay') && loi && (
@@ -205,6 +196,38 @@ export default function App() {
           </>
         )}
       </main>
+      <nav className="khung-tab" aria-label="Màn hình trên điện thoại">
+        {MENU.filter(([m]) => TAB_DIEN_THOAI.includes(m)).map(([m, ten]) => (
+          <button key={m} type="button" aria-pressed={man === m} onClick={() => chonMan(m)}>
+            {ten}
+          </button>
+        ))}
+        <button
+          type="button"
+          aria-pressed={!TAB_DIEN_THOAI.includes(man)}
+          aria-expanded={moKhac}
+          onClick={() => setMoKhac(!moKhac)}
+        >
+          Khác
+        </button>
+      </nav>
+      {moKhac && (
+        <div className="khung-khac" onClick={() => setMoKhac(false)}>
+          <div role="group" aria-label="Khác" onClick={(e) => e.stopPropagation()}>
+            {MENU.filter(([m]) => !TAB_DIEN_THOAI.includes(m)).map(nutMan)}
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        className="len-dau"
+        aria-label="Lên đầu trang"
+        title="Lên đầu trang"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      >
+        ↑
+      </button>
+      <div className="xoay-doc">Xoay dọc điện thoại để sử dụng</div>
     </div>
   )
 }
