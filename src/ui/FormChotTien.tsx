@@ -121,13 +121,19 @@ export default function FormChotTien({ tenKhach, bangGia, onChot }: FormChotTien
           value={tien}
           onChange={(e) => setTien(e.target.value)}
           inputMode="numeric"
-          placeholder="Tổng tiền theo sổ (đ)"
+          placeholder="Tổng tiền (đ)"
+          title="Tổng tiền theo sổ (đ)"
         />
         <button type="submit">Chốt tiền</button>
       </div>
-      <label className="hang">
-        <input type="checkbox" checked={chiTiet} onChange={(e) => setChiTiet(e.target.checked)} />
-        Nhập chi tiết dịch vụ
+      <label className="hang" title="Nhập chi tiết dịch vụ">
+        <input
+          type="checkbox"
+          aria-label="Nhập chi tiết dịch vụ"
+          checked={chiTiet}
+          onChange={(e) => setChiTiet(e.target.checked)}
+        />
+        Chi tiết
       </label>
       {chiTiet && (
         <fieldset className="chi-tiet">

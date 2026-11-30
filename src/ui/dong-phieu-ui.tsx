@@ -35,6 +35,7 @@ export function DongPhieu(props: {
   const [pt, setPt] = useState<PhuongThuc>('tien-mat')
   const [loiNgay, setLoiNgay] = useState('')
   const [dangDong, setDangDong] = useState(false)
+  const [xemHet, setXemHet] = useState(false)
   const nguon = nhanNguonPhieu(p.nguon)
   const conODoTiem = p.nhan === 'Chưa tính tiền' || p.nhan === 'Chờ trả khách'
 
@@ -47,10 +48,19 @@ export function DongPhieu(props: {
           <span className="nhan">{p.nhan}</span>
         </span>
       </div>
-      <div className="mo-ta">
-        {p.moTa}
-        {p.ghiChu ? ` (${p.ghiChu})` : ''}
-      </div>
+      {/* Mô tả dài bị cắt bằng dấu "…"; bấm vào để xem đủ. */}
+      <button
+        type="button"
+        className="mo-ta"
+        aria-expanded={xemHet}
+        title={`${p.moTa}${p.ghiChu ? ` (${p.ghiChu})` : ''}`}
+        onClick={() => setXemHet(!xemHet)}
+      >
+        <span>
+          {p.moTa}
+          {p.ghiChu ? ` (${p.ghiChu})` : ''}
+        </span>
+      </button>
       <div className="thong-tin">
         <div className="phu">
           Nhận {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
@@ -115,9 +125,15 @@ export function DongPhieu(props: {
           </form>
         )}
         {conODoTiem && !dangDong && (
-          <button type="button" className="phu-nut dong-phieu-nut" onClick={() => setDangDong(true)}>
-            Đóng phiếu {p.khach.ten}
-          </button>
+          <button
+          type="button"
+          className="phu-nut dong-phieu-nut"
+          aria-label={`Đóng phiếu ${p.khach.ten}`}
+          title={`Đóng phiếu ${p.khach.ten}`}
+          onClick={() => setDangDong(true)}
+        >
+          Đóng phiếu
+        </button>
         )}
         {conODoTiem && dangDong && (
           <FormLyDo

@@ -43,25 +43,49 @@
 .mds { container-type: inline-size; }
 .thong-tin { display: grid; gap: 2px; align-content: start; }
 .thao-tac { display: grid; gap: 6px; align-content: start; }
-/* Danh sách đủ rộng: mỗi phiếu một dòng, từ trái qua phải: tên, dịch vụ, thông tin, các nút. */
-@container (min-width: 960px) {
-  .mds .phieu { grid-template-columns: minmax(150px, 0.9fr) minmax(180px, 1.4fr) minmax(200px, 1.1fr) minmax(0, 3.2fr); gap: 12px; align-items: center; }
-  .mds .phieu .dau { flex-direction: column; align-items: flex-start; justify-content: center; }
+/* Mô tả đồ là nút để bấm xem đủ; trông như chữ thường. */
+.phieu .mo-ta { background: none; border: 0; padding: 0; min-height: 0; color: inherit; text-align: left; border-radius: 4px; }
+/* Danh sách đủ rộng: mỗi phiếu một dòng, mọi cột rộng bằng nhau ở mọi dòng nên các ô cùng loại thẳng hàng. */
+@container (min-width: 1100px) {
+  .mds .phieu { grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.5fr) minmax(170px, 1.1fr) 612px; gap: 12px; align-items: center; }
+  .mds .phieu .dau { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; min-width: 0; }
+  .mds .phieu .dau > strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mds .phieu .nhom-nhan { justify-content: flex-start; }
-  .mds .thao-tac { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
-  .mds .thao-tac .sua-sai, .mds .thao-tac .hang { margin-top: 0; }
-  .mds .thao-tac > form.hang { flex: 0 1 auto; flex-wrap: nowrap; }
-  .mds .thao-tac > form.hang input { flex: 0 1 130px; width: 130px; }
-  .mds .thao-tac > .form-chot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .mds .thao-tac > .form-chot > .hang { margin-top: 0; flex-wrap: nowrap; }
-  /* Khi mở khung sửa, nhập chi tiết hoặc lý do đóng phiếu thì khung xuống dòng riêng, đủ rộng. */
-  .mds .thao-tac > .sua-sai:has(.sua-sai-hop),
-  .mds .thao-tac > .form-chot:has(fieldset),
-  .mds .thao-tac > .ly-do { flex-basis: 100%; }
-}
-/* Màn hình rộng: cột nút cố định đủ chỗ cho mọi nút nằm trên một hàng, các cột thẳng nhau giữa các phiếu. */
-@container (min-width: 1450px) {
-  .mds .phieu { grid-template-columns: minmax(150px, 1fr) minmax(200px, 1.6fr) 210px 940px; }
+  .mds .phieu .mo-ta { min-width: 0; }
+  .mds .phieu .mo-ta > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .mds .phieu .mo-ta[aria-expanded="true"] > span { display: block; }
+  /* Năm cột nút cố định: sửa | ô nhập | lựa chọn | nút chính | đóng phiếu. */
+  .mds .thao-tac { display: grid; grid-template-columns: 96px 150px 130px 100px 104px; gap: 6px 8px; align-items: center; }
+  .mds .thao-tac > .sua-sai,
+  .mds .thao-tac > form.hang,
+  .mds .thao-tac > .form-chot,
+  .mds .thao-tac > .form-chot > div.hang { display: contents; }
+  .mds .thao-tac > .sua-sai > button { grid-column: 1; grid-row: 1; }
+  .mds .thao-tac > form.hang > input,
+  .mds .thao-tac > .form-chot > div.hang > input { grid-column: 2; grid-row: 1; }
+  .mds .thao-tac > form.hang > select,
+  .mds .thao-tac > .form-chot > label.hang { grid-column: 3; grid-row: 1; margin: 0; white-space: nowrap; }
+  .mds .thao-tac > form.hang > button,
+  .mds .thao-tac > .form-chot > div.hang > button { grid-column: 4; grid-row: 1; }
+  .mds .thao-tac > .dong-phieu-nut { grid-column: 5; grid-row: 1; justify-self: stretch; }
+  .mds .thao-tac > .sua-sai > button,
+  .mds .thao-tac > form.hang > input,
+  .mds .thao-tac > form.hang > select,
+  .mds .thao-tac > form.hang > button,
+  .mds .thao-tac > .form-chot > div.hang > input,
+  .mds .thao-tac > .form-chot > div.hang > button,
+  .mds .thao-tac > .dong-phieu-nut { width: 100%; min-width: 0; height: 40px; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+  /* Khung sửa, nhập chi tiết, lý do đóng phiếu và lời báo lỗi nằm dòng dưới, rộng hết cột nút. */
+  .mds .thao-tac > .sua-sai > .sua-sai-hop,
+  .mds .thao-tac > form.hang > .loi,
+  .mds .thao-tac > .form-chot > :not(div.hang):not(label),
+  .mds .thao-tac > .ly-do { grid-column: 1 / -1; }
+
+  /* Dòng đang mở khung: tên và mô tả nằm ngang hàng với hàng nút. */
+  .mds .phieu:has(.sua-sai-hop, fieldset.chi-tiet, .ly-do) { align-items: start; }
+
+  /* Màn Khách và Nhóm khách: cũng thẳng cột. */
+  .ds-cot .phieu { gap: 12px; align-items: center; }
 }
 .phieu { align-content: start; }
 .phieu .dau { flex-wrap: wrap; }
@@ -84,6 +108,17 @@
 }
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) {
   .xoay-doc { display: grid; position: fixed; inset: 0; z-index: 99; background: #1d1f23; color: #fff; place-items: center; font-size: 1.1rem; font-weight: 700; text-align: center; padding: 24px; }
+}
+
+.ds-cot { container-type: normal; }
+@media (min-width: 900px) {
+  .ds-cot .phieu { gap: 12px; align-items: center; }
+  .ds-khach .phieu { grid-template-columns: minmax(0, 1fr) 180px 280px; }
+  .ds-khach .phieu .dau { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: center; }
+  .ds-khach .phieu .dau .nhan { justify-self: start; }
+  .ds-thieu-so .phieu { grid-template-columns: minmax(0, 1fr) 360px; }
+  .ds-thieu-so .phieu .hang { display: grid; grid-template-columns: 240px 110px; margin: 0; }
+  .ds-nhom .phieu { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 180px; }
 }
 
 label.hang { display: flex; align-items: center; gap: 8px; }

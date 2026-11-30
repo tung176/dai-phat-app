@@ -159,7 +159,7 @@ export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: Luu
       {trongNhom.length === 0 ? (
         <p>Chưa có khách nào trong nhóm này.</p>
       ) : (
-        <ul className="ds">
+        <ul className="ds ds-cot ds-nhom">
           {trongNhom.map((k) => (
             <li key={k.khachId} className="phieu">
               <div className="dau">

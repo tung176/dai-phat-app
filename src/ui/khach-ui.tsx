@@ -89,7 +89,7 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
       {canBoSung.length === 0 ? (
         <p>Khách nào cũng có số dùng được.</p>
       ) : (
-        <ul className="ds">
+        <ul className="ds ds-cot ds-thieu-so">
           {canBoSung.slice(tThieu.tu, tThieu.den).map((k) => (
             <DongBoSung
               key={k.id}
@@ -117,7 +117,7 @@ export function ManHinhKhach(props: { khach: DichVuKhach; onDoi: () => void }) {
       {ds.length === 0 ? (
         <p>Không có khách nào.</p>
       ) : (
-        <ul className="ds">
+        <ul className="ds ds-cot ds-khach">
           {ds.slice(tKhach.tu, tKhach.den).map((k) => (
             <li key={k.id} className="phieu">
               <div className="dau">

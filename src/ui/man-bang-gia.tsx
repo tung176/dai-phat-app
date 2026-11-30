@@ -235,12 +235,20 @@ export function ManBangGia(props: {
                     {d.canhBaoTuKg !== undefined && <span className="phu">{`cảnh báo từ ${d.canhBaoTuKg}kg`}</span>}
                   </div>
                   <div className="hang bg-nut">
-                    <button type="button" className="phu-nut" onClick={() => setDangSua(d.id)}>
-                      Sửa {d.ten}
+                    <button
+                      type="button"
+                      className="phu-nut"
+                      aria-label={`Sửa ${d.ten}`}
+                      title={`Sửa ${d.ten}`}
+                      onClick={() => setDangSua(d.id)}
+                    >
+                      Sửa
                     </button>
                     <button
                       type="button"
                       className="phu-nut"
+                      aria-label={d.dangDung ? `Ngừng dùng ${d.ten}` : `Dùng lại ${d.ten}`}
+                      title={d.dangDung ? `Ngừng dùng ${d.ten}` : `Dùng lại ${d.ten}`}
                       onClick={() =>
                         void chay(
                           () => bangGia.capNhat(d.id, { dangDung: !d.dangDung }),
@@ -248,7 +256,7 @@ export function ManBangGia(props: {
                         )
                       }
                     >
-                      {d.dangDung ? `Ngừng dùng ${d.ten}` : `Dùng lại ${d.ten}`}
+                      {d.dangDung ? 'Ngừng dùng' : 'Dùng lại'}
                     </button>
                   </div>
                 </>

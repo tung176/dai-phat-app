@@ -171,12 +171,14 @@ export function BangSuaSai(props: {
         type="button"
         className="phu-nut"
         aria-expanded={mo}
+        aria-label={`Sửa / hủy / thay thế ${p.khach.ten}`}
+        title={`Sửa / hủy / thay thế ${p.khach.ten}`}
         onClick={() => {
           setMo(!mo)
           lamMoi()
         }}
       >
-        Sửa / hủy / thay thế {p.khach.ten}
+        Sửa / hủy
       </button>
       {mo && (
         <div className="sua-sai-hop">
