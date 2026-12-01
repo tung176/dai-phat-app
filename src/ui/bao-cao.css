@@ -12,3 +12,32 @@
 .bc-bang th[scope="row"], .bc-bang thead th:first-child, .bc-bang td:first-child { text-align: left; }
 .bc-tong th, .bc-tong td { font-weight: 700; }
 @media (max-width: 480px) { .bc-bang th, .bc-bang td { padding: 6px 4px; font-size: 0.9rem; } }
+.bc-kieu button:disabled { opacity: .45; }
+.bc-cac-the { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: 960px; }
+.bc-the { display: grid; gap: 2px; align-content: start; background: #f2f4f7; border-radius: 8px; padding: 10px; color: #52606d; font-size: .9rem; }
+.bc-the strong { font-size: 1.35rem; color: #1f2933; }
+.bc-chua-thu, .bc-chua-thu strong { background: #fffaeb; color: #7a4b00; }
+.bc-ve { display: block; width: 100%; min-width: 720px; max-width: 960px; }
+.bc-ve-truc { stroke: #b6bfc8; }
+.bc-ve-ten { font-size: 12px; fill: #52606d; }
+.bc-ve-so { font-size: 12px; fill: #1f2933; }
+.bc-ve-trong { font-size: 12px; font-weight: 700; fill: #111; }
+.bc-ve-thu { fill: #378add; }
+.bc-ve-nhiet line { stroke: #d85a30; }
+.bc-ve-nhiet circle { fill: #d85a30; }
+.bc-ve-am line { stroke: #7f77dd; }
+.bc-ve-am circle { fill: #7f77dd; }
+.bc-ve-cu { fill: #5dcaa5; }
+.bc-ve-moi { fill: #fac775; }
+.bc-ve-roi { fill: #f09595; }
+.bc-ve-nen { fill: transparent; }
+.bc-ve-thang[tabindex="0"] { cursor: pointer; }
+.bc-ve-thang[tabindex="0"]:hover .bc-ve-nen { fill: #f2f4f7; }
+.bc-ve-thang[aria-pressed="true"] .bc-ve-nen { fill: #e6eefb; }
+.bc-ve-thang:focus { outline: none; }
+.bc-ve-thang:focus-visible .bc-ve-nen { stroke: #1f5fd6; stroke-width: 2; }
+.bc-chu-giai { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 8px; padding: 0; font-size: .9rem; }
+.bc-o { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; }
+.bc-o-cu { background: #5dcaa5; }
+.bc-o-moi { background: #fac775; }
+.bc-o-roi { background: #f09595; }
