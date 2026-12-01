@@ -591,7 +591,11 @@ export function taoDichVuNhapLo(phuThuoc: {
 
           let hienTai = (await phieu.lay(phieuId))!
           if (p.tien !== undefined) {
-            if (hienTai.tongTien === undefined) hienTai = await phieu.chotTien(phieuId, p.tien, duyetDv?.chiTiet)
+            if (hienTai.tongTien === undefined) {
+              // Đã duyệt dịch vụ thì mô tả phiếu cũ đổi theo; không phân dịch vụ thì giữ nguyên.
+              const moTaDuyet = duyetDv?.chiTiet ? duyetDv.moTa : undefined
+              hienTai = await phieu.chotTien(phieuId, p.tien, duyetDv?.chiTiet, moTaDuyet)
+            }
             else if (hienTai.tongTien !== p.tien && hienTai.trangThai === 'chua-thanh-toan') {
               hienTai = await suaSai.sua(phieuId, { tongTien: p.tien }, `${lyDoNk}: lấy tiền theo sổ`)
             }

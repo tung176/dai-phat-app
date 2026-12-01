@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
-import { laMoTaTuBangGia, moTaTheoDong } from '../core/dong-nhan-do.ts'
+import { moTaTheoDong } from '../core/dong-nhan-do.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import type { Phieu } from '../core/types.ts'
 import { BangDongTien } from './chon-dich-vu.tsx'
@@ -40,10 +40,8 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
       return
     }
     setLoi('')
-    // Mô tả do app ghép thì cập nhật theo dịch vụ đã xác nhận; mô tả gõ tay của phiếu cũ giữ nguyên.
-    const moTa = laMoTaTuBangGia(phieu.moTa, bangGia)
-      ? moTaTheoDong(phieu.moTa, bangGia, kq.chiTiet.dong)
-      : undefined
+    // Mô tả phiếu là dịch vụ đã xác nhận; chữ ghi tạm lúc nhận (từ sổ, gõ tay) được thay hẳn.
+    const moTa = moTaTheoDong(phieu.moTa, bangGia, kq.chiTiet.dong)
     setDangGhi(true)
     await onChot(kq.tong, kq.chiTiet, moTa)
     setDangGhi(false)

@@ -49,8 +49,12 @@ export function dichVuMacDinh(p: PhieuDuKien, bangGia: DichVu[]): DichVuThe {
   }
 }
 
-/** Phiếu cũ đã có tiền thì chỉ bổ sung ngày trả, không cần dịch vụ. */
-export const khongCanDichVu = (p: PhieuDuKien) => p.capNhatPhieu !== undefined && p.trung?.phieu?.tongTien !== undefined
+/**
+ * Dòng sổ chưa có tiền: lưu đúng chữ sổ, dịch vụ chọn sau ở bước Chốt tiền.
+ * Phiếu cũ đã có tiền thì chỉ bổ sung ngày trả, cũng không cần dịch vụ.
+ */
+export const khongCanDichVu = (p: PhieuDuKien) =>
+  p.tien === undefined || (p.capNhatPhieu !== undefined && p.trung?.phieu?.tongTien !== undefined)
 
 export type KiemTraThe = { loi: string[]; duyet?: DichVuDaDuyet }
 
