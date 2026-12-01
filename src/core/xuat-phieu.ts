@@ -14,20 +14,25 @@ const DAU_DE = [
   'Cách trả',
 ]
 
-const ngayDmy = (n?: string) => (n ? `${n.slice(8, 10)}/${n.slice(5, 7)}/${n.slice(0, 4)}` : '')
+export const ngayDmy = (n?: string) => (n ? `${n.slice(8, 10)}/${n.slice(5, 7)}/${n.slice(0, 4)}` : '')
 
 function boc(v: string): string {
   return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
 }
 
 /** Chặn công thức: chữ bắt đầu bằng = + - @ thì thêm nháy đơn đứng đầu. */
-function oChu(v: string): string {
+export function oChu(v: string): string {
   return boc(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
 }
 
 /** Excel bỏ số 0 đầu của số điện thoại, nên số toàn chữ số được ghi dạng ="..." để giữ nguyên. */
-function oSoDienThoai(v: string): string {
+export function oSoDienThoai(v: string): string {
   return /^\d+$/.test(v) ? boc(`="${v}"`) : oChu(v)
+}
+
+/** Ghép tiêu đề và các ô đã bọc thành file CSV có BOM để Excel đọc đúng tiếng Việt. */
+export function sangCsv(dauDe: string[], dong: string[][]): string {
+  return '\uFEFF' + [dauDe, ...dong].map((o) => o.join(',')).join('\r\n')
 }
 
 export interface CotThem {
@@ -50,7 +55,7 @@ export function phieuSangCsv(phieus: Phieu[], cotThem?: CotThem): string {
       oChu(ngayDmy(p.ngayTra)),
       oChu(p.phuongThuc === 'tien-mat' ? 'Tiền mặt' : p.phuongThuc === 'chuyen-khoan' ? 'Chuyển khoản' : ''),
       ...(cotThem ? [oChu(cotThem.gia(p))] : []),
-    ].join(',')
+    ]
   })
-  return '﻿' + [[...DAU_DE, ...(cotThem ? [cotThem.ten] : [])].join(','), ...dong].join('\r\n')
+  return sangCsv([...DAU_DE, ...(cotThem ? [cotThem.ten] : [])], dong)
 }

@@ -9,8 +9,8 @@ import {
   type NguongNhom,
 } from '../core/nhom-khach.ts'
 import { LoiNghiepVu } from '../core/types.ts'
-import { chuanHoaTen } from '../core/khach.ts'
-import { hienNgay, hienTien } from './dinh-dang.ts'
+import { hienTien } from './dinh-dang.ts'
+import { DanhSachNhom } from './ds-nhom-khach.tsx'
 import { taiCsv } from './tai-file.ts'
 import './nhom-khach.css'
 
@@ -29,7 +29,6 @@ export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: Luu
   const [loi, setLoi] = useState('')
   const [thongBao, setThongBao] = useState('')
   const [lan, setLan] = useState(0)
-  const [tim, setTim] = useState('')
 
   useEffect(() => {
     let huy = false
@@ -90,15 +89,6 @@ export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: Luu
   }
 
   const trongNhom = kq?.khach.filter((k) => k.nhom === chon) ?? []
-  const tuTim = chuanHoaTen(tim)
-  const hienTrongNhom =
-    tim.trim() === ''
-      ? trongNhom
-      : trongNhom.filter(
-          (k) =>
-            (tuTim !== '' && chuanHoaTen(k.tenHienThi).includes(tuTim)) ||
-            (k.soDienThoai ?? '').includes(tim.replace(/[\s.-]/g, '')),
-        )
   const tongChon = kq?.nhom.find((n) => n.nhom === chon)
 
   return (
@@ -134,11 +124,6 @@ export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: Luu
         <p className="phu">{kq.chuaCoNhom} khách chưa có phiếu đã trả nên chưa thuộc nhóm nào.</p>
       )}
 
-      <h3>Nhóm {TEN_NHOM[chon]}</h3>
-      <label className="o-tim">
-        Tìm trong nhóm
-        <input type="search" value={tim} autoComplete="off" onChange={(e) => setTim(e.target.value)} />
-      </label>
       {tongChon && (
         <p className="phu">
           {tongChon.soKhach} khách, doanh thu {hienTien(tongChon.doanhThu)} ({phanTram(tongChon.tyTrong)} tổng).
@@ -163,37 +148,13 @@ export function ManNhomKhach(props: { nhomKhach: DichVuNhomKhach; luuNguong: Luu
         </div>
       )}
 
-      {hienTrongNhom.length === 0 ? (
-        <p>{trongNhom.length === 0 ? 'Chưa có khách nào trong nhóm này.' : 'Không có khách nào khớp.'}</p>
-      ) : (
-        <ul className="ds ds-cot ds-nhom">
-          {hienTrongNhom.map((k) => (
-            <li key={k.khachId} className="phieu">
-              <div className="dau">
-                <strong>{k.tenHienThi}</strong>
-                <span className="nhan">{k.soLanMua} lần</span>
-              </div>
-              <div className="phu">
-                {k.soDienThoai ? k.soDienThoai : 'Chưa có số'}
-                {k.soDienThoai && !k.dungDuocSo && ' (số chưa đúng)'}
-                {' · Mua gần nhất '}
-                {hienNgay(k.ngayMuaGanNhat)}
-                {k.soNgayChuaQuayLai !== undefined && ` (${k.soNgayChuaQuayLai} ngày trước)`}
-                {` · ${hienTien(k.doanhThu)}`}
-              </div>
-              <label className="nk-tick">
-                <input
-                  type="checkbox"
-                  checked={k.dongYNhanTin}
-                  aria-label={`Đồng ý nhận tin ${k.tenHienThi}`}
-                  onChange={(e) => void chay(() => nhomKhach.datDongY(k.khachId, e.target.checked))}
-                />
-                Đồng ý nhận tin
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DanhSachNhom
+        maNhom={chon}
+        tenNhom={TEN_NHOM[chon]}
+        khach={trongNhom}
+        homNay={homNay}
+        onDongY={(khachId, dongY) => void chay(() => nhomKhach.datDongY(khachId, dongY))}
+      />
 
       <FormNguong key={JSON.stringify(nguong)} nguong={nguong} onLuu={luuNguongMoi} onMacDinh={() => {
         luuNguong.macDinh()

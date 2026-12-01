@@ -9,3 +9,19 @@
 .nk-tick { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .nk-tick input { width: 20px; height: 20px; padding: 0; }
 .nk-nguong { margin-top: 16px; }
+
+/* Danh sách khách trong nhóm: chia cột, tiêu đề dùng cùng mẫu cột với dòng nên thẳng hàng. */
+.nk-ds { margin-top: 12px; }
+.nk-ds .mds-dau h3 { margin: 0; }
+.nk-lan, .nk-gan, .nk-tien, .nk-sdt { font-variant-numeric: tabular-nums; font-size: .9rem; }
+.nk-tien { font-weight: 600; }
+.nk-sdt-thieu { color: #b42318; }
+.nk-sdt-thieu .phu { color: #b42318; }
+@media (min-width: 761px) {
+  .tieu-de-cot.nk-tieu-de, .nk-bang .phieu { display: grid; grid-template-columns: minmax(160px, 2fr) minmax(130px, 1fr) 90px 130px 130px 110px; column-gap: 12px; align-items: center; }
+  .tieu-de-cot.nk-tieu-de button { justify-self: start; }
+  .tieu-de-cot.nk-tieu-de button.nk-lan, .tieu-de-cot.nk-tieu-de button.nk-tien { justify-self: end; margin: 0 -7px 0 0; }
+  .nk-bang .nk-lan, .nk-bang .nk-tien { text-align: right; }
+  .nk-bang .nk-nhan { display: none; }
+  .nk-bang .nk-ten { min-width: 0; overflow-wrap: anywhere; }
+}
