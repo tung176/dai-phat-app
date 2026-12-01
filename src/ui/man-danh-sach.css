@@ -4,7 +4,19 @@
 .mds-tab button { background: #fff; color: #1f2933; border-color: #b6bfc8; }
 .mds-tab button[aria-pressed="true"] { background: #1f2933; color: #fff; }
 .mds-nguong { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
-.mds-nguong label { width: 150px; }
+.mds-nguong > span { align-self: center; font-size: .9rem; }
+.mds-nguong label { width: 170px; }
+.mds-nguong input { width: 100px; }
+.bao-cao-ton { display: grid; gap: 8px; margin-bottom: 12px; }
+.ton-cac-the { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.ton-the { display: grid; gap: 2px; border: 1px solid #d5dbe1; border-radius: 8px; padding: 8px 12px; background: #f8fafc; }
+.ton-the strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.ton-ten { font-size: .8rem; font-weight: 700; color: #52606d; text-transform: uppercase; }
+.ton-the.ton-qua-han { background: #fef3f2; border-color: #f0b4ae; }
+.ton-qua-han strong { color: #b42318; }
+.ton-theo-tuoi { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.ton-theo-tuoi dt { font-weight: 700; }
+.ton-theo-tuoi dd { margin: 0; }
 .mds-ds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .mds-ds li { border: 1px solid #d5dbe1; border-left: 4px solid #9aa5b1; border-radius: 6px; padding: 8px 10px; display: grid; gap: 2px; }
 .mds-ds li.qua-nguong { border-left-color: #b42318; background: #fef3f2; }

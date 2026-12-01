@@ -31,10 +31,8 @@ export interface HanhDongPhieu {
 export function DongPhieu(props: {
   phieu: Phieu
   hanhDong: HanhDongPhieu
-  /** Chỉ màn Đồ chưa lấy truyền: số ngày tồn và đã quá ngưỡng cảnh báo hay chưa. */
+  /** Chỉ màn Đồ chưa lấy truyền: cột "Ngày trả" đổi thành số ngày tồn, kèm cờ quá ngưỡng cảnh báo. */
   ton?: { soNgay: number; quaNguong: boolean }
-  /** Màn Phiếu: ngày nhận, ngày trả, số tiền nằm ở cột riêng cho thẳng với tiêu đề. */
-  theoCot?: boolean
 }) {
   const { phieu: p, hanhDong: h } = props
   const [dangTra, setDangTra] = useState(false)
@@ -72,35 +70,25 @@ export function DongPhieu(props: {
           {p.ghiChu ? ` (${p.ghiChu})` : ''}
         </span>
       </button>
-      {props.theoCot ? (
-        <>
-          <div className="o-ngay-nhan">
-            <span className="o-nhan">Nhận </span>
-            {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
-          </div>
-          <div className="o-ngay-tra">
-            <span className="o-nhan">Trả </span>
-            {p.ngayTra ? hienNgay(p.ngayTra) : '—'}
-            {p.ngayTra && p.phuongThuc && <div className="phu">{TEN_PHUONG_THUC[p.phuongThuc]}</div>}
-          </div>
-          <div className="o-tien">{p.tongTien !== undefined ? hienTien(p.tongTien) : '—'}</div>
-          {thayThe && <div className="o-thay-the">{thayThe}</div>}
-        </>
+      {/* Ngày nhận, ngày trả (hoặc số ngày tồn), số tiền nằm ở cột riêng cho thẳng với tiêu đề. */}
+      <div className="o-ngay-nhan">
+        <span className="o-nhan">Nhận </span>
+        {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
+      </div>
+      {props.ton ? (
+        <div className="o-ngay-tra ton">
+          <span className="o-nhan">Tồn </span>
+          {props.ton.soNgay} ngày{props.ton.quaNguong && <div>quá hạn</div>}
+        </div>
       ) : (
-        <div className="thong-tin">
-          <div className="phu">
-            Nhận {hienNgay(p.ngayNhan) || 'chưa rõ ngày'}
-            {p.tongTien !== undefined && ` · ${hienTien(p.tongTien)}`}
-            {p.ngayTra && p.phuongThuc && ` · Trả ${hienNgay(p.ngayTra)} (${TEN_PHUONG_THUC[p.phuongThuc]})`}
-          </div>
-          {props.ton && (
-            <div className="ton">
-              {props.ton.soNgay} ngày ở tiệm{props.ton.quaNguong ? ' - quá hạn' : ''}
-            </div>
-          )}
-          {thayThe}
+        <div className="o-ngay-tra">
+          <span className="o-nhan">Trả </span>
+          {p.ngayTra ? hienNgay(p.ngayTra) : '—'}
+          {p.ngayTra && p.phuongThuc && <div className="phu">{TEN_PHUONG_THUC[p.phuongThuc]}</div>}
         </div>
       )}
+      <div className="o-tien">{p.tongTien !== undefined ? hienTien(p.tongTien) : '—'}</div>
+      {thayThe && <div className="o-thay-the">{thayThe}</div>}
       <div className="thao-tac">
         <BangSuaSai phieu={p} bangGia={h.bangGia} suaSai={h.suaSai} congTac={h.congTac} chay={h.chay} />
         {p.nhan === 'Chưa tính tiền' && (

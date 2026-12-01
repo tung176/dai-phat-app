@@ -43,7 +43,6 @@
 .mds-tim { grid-template-columns: 2fr 1fr 1fr; }
 .mds .ds { grid-template-columns: minmax(0, 1fr); }
 .mds { container-type: inline-size; }
-.thong-tin { display: grid; gap: 2px; align-content: start; }
 .thao-tac { display: grid; gap: 6px; align-content: start; }
 /* Nút nổi bật: xanh lá nhạt cho chốt tiền, đỏ cho đóng phiếu. */
 .phieu .form-chot .nut-chot, .phieu .form-chot button[type="submit"] { background: #b7ebc6; border-color: #7fd197; color: #0f4d24; font-weight: 700; }
@@ -156,6 +155,7 @@ label.hang input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; fl
   .tieu-de-cot .td-thao-tac { display: none; }
   .tieu-de-cot button { justify-self: start; padding: 4px 6px; margin-left: -7px; min-height: 32px; }
   .tieu-de-cot .o-tien, .mds-cot .phieu .o-tien { text-align: right; }
+  .tieu-de-cot button.o-tien { justify-self: end; margin: 0 -7px 0 0; }
   .mds.mds-cot .phieu { align-items: center; row-gap: 6px; }
   .mds-cot .phieu .o-nhan { display: none; }
   .mds-cot .phieu .thao-tac { grid-column: 1 / -1; grid-row: 2; }

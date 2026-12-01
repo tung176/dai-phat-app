@@ -30,7 +30,12 @@ function oSoDienThoai(v: string): string {
   return /^\d+$/.test(v) ? boc(`="${v}"`) : oChu(v)
 }
 
-export function phieuSangCsv(phieus: Phieu[]): string {
+export interface CotThem {
+  ten: string
+  gia: (p: Phieu) => string
+}
+
+export function phieuSangCsv(phieus: Phieu[], cotThem?: CotThem): string {
   const dong = phieus.map((p) => {
     const viTri = p.khach.tenHienThi.startsWith(`${p.khach.ten} (`) ? p.khach.tenHienThi.slice(p.khach.ten.length + 2, -1) : ''
     return [
@@ -44,7 +49,8 @@ export function phieuSangCsv(phieus: Phieu[]): string {
       oChu(p.nhan),
       oChu(ngayDmy(p.ngayTra)),
       oChu(p.phuongThuc === 'tien-mat' ? 'Tiền mặt' : p.phuongThuc === 'chuyen-khoan' ? 'Chuyển khoản' : ''),
+      ...(cotThem ? [oChu(cotThem.gia(p))] : []),
     ].join(',')
   })
-  return '﻿' + [DAU_DE.join(','), ...dong].join('\r\n')
+  return '﻿' + [[...DAU_DE, ...(cotThem ? [cotThem.ten] : [])].join(','), ...dong].join('\r\n')
 }

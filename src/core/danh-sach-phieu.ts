@@ -112,7 +112,7 @@ export const CAC_LOC_PHIEU: readonly LocPhieu[] = [
 /** Số dòng dựng mỗi lần ở màn Phiếu. */
 export const SO_DONG_MOI_TRANG = 50
 
-export type CotSap = 'ngayNhan' | 'ngayTra'
+export type CotSap = 'ngayNhan' | 'ngayTra' | 'tongTien'
 
 export interface SapXep {
   cot: CotSap
@@ -155,18 +155,18 @@ function moiNhatTruoc(a: Phieu, b: Phieu): number {
 }
 
 /**
- * Theo cột và chiều đã chọn; trùng ngày trả thì xét ngày nhận.
- * Xếp theo ngày trả thì phiếu chưa có ngày trả luôn ở cuối, dù chiều nào.
+ * Theo cột và chiều đã chọn ("mới trước" với số tiền là lớn trước); trùng giá trị thì xét ngày nhận.
+ * Phiếu chưa có giá trị ở cột đang xếp (chưa trả, chưa có tiền) luôn ở cuối, dù chiều nào.
  */
 function soSanhTheo({ cot, moiTruoc }: SapXep): (a: Phieu, b: Phieu) => number {
   const chieu = moiTruoc ? 1 : -1
   if (cot === 'ngayNhan') return (a, b) => chieu * moiNhatTruoc(a, b)
   return (a, b) => {
-    const x = a.ngayTra
-    const y = b.ngayTra
+    const x = a[cot]
+    const y = b[cot]
     if (x !== y) {
-      if (!x) return 1
-      if (!y) return -1
+      if (x === undefined) return 1
+      if (y === undefined) return -1
       return x < y ? chieu : -chieu
     }
     return chieu * moiNhatTruoc(a, b)
@@ -194,6 +194,94 @@ export function xemDanhSachPhieu(phieus: Phieu[], dk: DieuKienXem): KetQuaDanhSa
   }
   khop.sort(soSanhTheo(dk.sap ?? sapMacDinh(dk.loc)))
   return { hien: khop.slice(0, dk.soDong), tong: khop.length, conLai: Math.max(0, khop.length - dk.soDong), dem }
+}
+
+/** Nhãn lọc của màn Đồ chưa lấy. "Quá hạn" gồm cả phiếu chưa tính tiền lẫn chờ trả khách. */
+export type LocChuaLay = 'Tất cả' | 'Chưa tính tiền' | 'Chờ trả khách' | 'Quá hạn'
+
+export const CAC_LOC_CHUA_LAY: readonly LocChuaLay[] = ['Tất cả', 'Chưa tính tiền', 'Chờ trả khách', 'Quá hạn']
+
+/** Đồ nằm lâu nhất đứng đầu. */
+export const SAP_CHUA_LAY: SapXep = { cot: 'ngayNhan', moiTruoc: false }
+
+export interface NhomTien {
+  so: number
+  tien: number
+}
+
+export interface BaoCaoTon {
+  /** Phiếu đã có số tiền mà chưa trả. */
+  chuaThu: NhomTien
+  /** Phần quá hạn nằm trong tiền chưa thu. */
+  quaHan: NhomTien
+  /** Chỉ đếm số phiếu, không ước lượng tiền. */
+  chuaTinhTien: number
+  /** Tiền chưa thu chia theo số ngày đồ nằm ở tiệm. */
+  theoTuoi: Array<NhomTien & { ten: string }>
+}
+
+const MOC_TUOI: Array<[ten: string, denNgay: number]> = [
+  ['0–7 ngày', 7],
+  ['8–30 ngày', 30],
+  ['31–90 ngày', 90],
+  ['Trên 90 ngày', Number.POSITIVE_INFINITY],
+]
+
+function baoCaoTon(ds: MucDoChuaLay[]): BaoCaoTon {
+  const bc: BaoCaoTon = {
+    chuaThu: { so: 0, tien: 0 },
+    quaHan: { so: 0, tien: 0 },
+    chuaTinhTien: 0,
+    theoTuoi: MOC_TUOI.map(([ten]) => ({ ten, so: 0, tien: 0 })),
+  }
+  const cong = (n: NhomTien, tien: number) => {
+    n.so += 1
+    n.tien += tien
+  }
+  for (const { phieu, soNgay, quaNguong } of ds) {
+    if (phieu.tongTien === undefined) {
+      bc.chuaTinhTien += 1
+      continue
+    }
+    cong(bc.chuaThu, phieu.tongTien)
+    if (quaNguong) cong(bc.quaHan, phieu.tongTien)
+    cong(bc.theoTuoi[MOC_TUOI.findIndex(([, den]) => soNgay <= den)]!, phieu.tongTien)
+  }
+  return bc
+}
+
+export interface DieuKienChuaLay extends DieuKienTim {
+  homNay: NgayIso
+  nguong: NguongCanhBao
+  loc: LocChuaLay
+  soDong: number
+  /** Bỏ trống thì cũ nhất trước. */
+  sap?: SapXep
+}
+
+export interface KetQuaChuaLay {
+  hien: MucDoChuaLay[]
+  tong: number
+  /** Đếm và báo cáo tính trên phiếu khớp từ khóa và ngày, không phụ thuộc nhãn đang chọn. */
+  dem: Record<LocChuaLay, number>
+  baoCao: BaoCaoTon
+}
+
+export function xemDoChuaLay(phieus: Phieu[], dk: DieuKienChuaLay): KetQuaChuaLay {
+  const khopTim = doChuaLay(timPhieu(phieus, dk), dk.homNay, dk.nguong)
+  const thuoc: Record<LocChuaLay, (m: MucDoChuaLay) => boolean> = {
+    'Tất cả': () => true,
+    'Chưa tính tiền': (m) => m.phieu.nhan === 'Chưa tính tiền',
+    'Chờ trả khách': (m) => m.phieu.nhan === 'Chờ trả khách',
+    'Quá hạn': (m) => m.quaNguong,
+  }
+  const dem = Object.fromEntries(CAC_LOC_CHUA_LAY.map((l) => [l, khopTim.filter(thuoc[l]).length])) as Record<
+    LocChuaLay,
+    number
+  >
+  const soSanh = soSanhTheo(dk.sap ?? SAP_CHUA_LAY)
+  const khop = khopTim.filter(thuoc[dk.loc]).sort((a, b) => soSanh(a.phieu, b.phieu))
+  return { hien: khop.slice(0, dk.soDong), tong: khop.length, dem, baoCao: baoCaoTon(khopTim) }
 }
 
 const laSoNgayHopLe = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0

@@ -16,7 +16,9 @@ import type { DauVaoNhanDo } from '../core/phieu-service.ts'
 import type { Phieu } from '../core/types.ts'
 import { NutDong } from './co-ban.tsx'
 import { escDong } from './dung-co-ban.ts'
-import { docNgay, homNayIso } from './dinh-dang.ts'
+import { homNayIso } from './dinh-dang.ts'
+import { dieuKienTu, useBoLoc } from './dung-bo-loc.ts'
+import { ThanhTim } from './thanh-tim.tsx'
 import { taiCsv } from './tai-file.ts'
 import { DongPhieu, type HanhDongPhieu } from './dong-phieu-ui.tsx'
 import { FormNhanDo } from './form-nhan-do.tsx'
@@ -40,9 +42,7 @@ export function ManPhieu(props: {
   const sapDaChon = sapTheoLoc[loc]
   const sap = useMemo(() => sapDaChon ?? sapMacDinh(loc), [sapDaChon, loc])
   const soDong = phanTrang.trangMuon * phanTrang.moiTrang
-  const [tuKhoa, setTuKhoa] = useState('')
-  const [tuNgay, setTuNgay] = useState('')
-  const [denNgay, setDenNgay] = useState('')
+  const boLoc = useBoLoc(phanTrang.veDau)
   const khungForm = useRef<HTMLDivElement>(null)
 
   // Mở form thì đặt con trỏ vào ô đầu và cuộn lên để thấy form.
@@ -52,37 +52,20 @@ export function ManPhieu(props: {
     window.scrollTo(0, 0)
   }, [moForm])
 
-  const dangLoc = tuKhoa !== '' || tuNgay !== '' || denNgay !== ''
-
-  function xoaLoc() {
-    setTuKhoa('')
-    setTuNgay('')
-    setDenNgay('')
-    phanTrang.veDau()
-  }
-
-  const tu = tuNgay.trim() ? docNgay(tuNgay) : undefined
-  const den = denNgay.trim() ? docNgay(denNgay) : undefined
-  const loiNgay = (tuNgay.trim() && !tu) || (denNgay.trim() && !den)
+  const { tuKhoa, tuNgay, denNgay } = dieuKienTu(boLoc)
 
   // Lọc, đếm và cắt trong một lượt; chỉ vẽ các dòng của trang đang xem nên gõ tìm kiếm không phải dựng cả nghìn dòng.
   const kq = useMemo(
-    () => xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay: tu, denNgay: den, loc, soDong, sap }),
-    [props.phieus, tuKhoa, tu, den, loc, soDong, sap],
+    () => xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, loc, soDong, sap }),
+    [props.phieus, tuKhoa, tuNgay, denNgay, loc, soDong, sap],
   )
   const t = phanTrang.tinh(kq.tong)
   const mucDung = useMemo(() => mucDungKhach(props.phieus), [props.phieus])
 
   /** Xuất đúng những phiếu đang lọc, gồm cả mọi trang. */
   function xuatExcel() {
-    const het = xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay: tu, denNgay: den, loc, soDong: Number.MAX_SAFE_INTEGER, sap })
+    const het = xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, loc, soDong: Number.MAX_SAFE_INTEGER, sap })
     taiCsv(`phieu-${homNayIso()}.csv`, phieuSangCsv(het.hien))
-  }
-
-  /** Đổi điều kiện tìm thì quay về trang đầu. */
-  function doiTim(dat: (v: string) => void, v: string) {
-    dat(v)
-    phanTrang.veDau()
   }
 
   function doiLoc(l: LocPhieu) {
@@ -114,7 +97,7 @@ export function ManPhieu(props: {
         {moForm ? '×' : '+'}
       </button>
       <section className="mds mds-cot" aria-label="Danh sách phiếu">
-        <KhungDinh moc={[loc, sap.cot, sap.moiTruoc, tuKhoa, tuNgay, denNgay].join('|')}>
+        <KhungDinh moc={[loc, sap.cot, sap.moiTruoc, boLoc.tuKhoa, boLoc.tuNgay, boLoc.denNgay].join('|')}>
           <div className="mds-dau">
             <h2>Danh sách phiếu</h2>
             <button type="button" className="phu-nut nut-xuat" disabled={kq.tong === 0} onClick={xuatExcel}>
@@ -124,30 +107,7 @@ export function ManPhieu(props: {
               {moForm ? 'Đóng form' : '+ Nhận đồ'}
             </button>
           </div>
-          <div className="mds-tim">
-            <label>
-              Tìm tên, số điện thoại, vị trí, dịch vụ
-              <input type="search" value={tuKhoa} onChange={(e) => doiTim(setTuKhoa, e.target.value)} />
-            </label>
-            <label>
-              Nhận từ ngày (dd/mm/yyyy)
-              <input value={tuNgay} onChange={(e) => doiTim(setTuNgay, e.target.value)} inputMode="numeric" />
-            </label>
-            <label>
-              Đến ngày (dd/mm/yyyy)
-              <input value={denNgay} onChange={(e) => doiTim(setDenNgay, e.target.value)} inputMode="numeric" />
-            </label>
-          </div>
-          {dangLoc && (
-            <button type="button" className="phu-nut xoa-loc" onClick={xoaLoc}>
-              ✕ Xóa lọc
-            </button>
-          )}
-          {loiNgay && (
-            <p role="alert" className="loi">
-              Ngày cần theo dạng dd/mm/yyyy; ô sai bị bỏ qua.
-            </p>
-          )}
+          <ThanhTim boLoc={boLoc} />
           <nav className="loc" aria-label="Lọc phiếu">
             {CAC_LOC_PHIEU.map((l) => (
               <button key={l} type="button" aria-pressed={loc === l} onClick={() => doiLoc(l)}>
@@ -162,7 +122,7 @@ export function ManPhieu(props: {
         ) : (
           <ul className="ds">
             {kq.hien.slice(t.tu, t.den).map((p) => (
-              <DongPhieu key={p.id} phieu={p} hanhDong={props.hanhDong} theoCot />
+              <DongPhieu key={p.id} phieu={p} hanhDong={props.hanhDong} />
             ))}
           </ul>
         )}
