@@ -11,6 +11,7 @@ import { escDong, useDangGhi } from './dung-co-ban.ts'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { dongNhanTuMoTa, formTienTuPhieu, sangDichVuNhan, tinhFormTien, type DongNhan, type FormTien } from './form-tien.ts'
 import './sua-sai.css'
+import { KhungNoi } from './khung-noi.tsx'
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -230,8 +231,15 @@ export function BangSuaSai(props: {
         Sửa / hủy
       </button>
       {mo && (
-        <div className="sua-sai-hop" onKeyDown={escDong(() => setMo(false))}>
-          <NutDong nhan="Đóng khung sửa" onDong={() => setMo(false)} />
+        <KhungNoi
+          cao
+          nhan={`Sửa / hủy phiếu ${p.khach.ten}`}
+          tieuDe={p.khach.tenHienThi}
+          phu={`Nhận ${hienNgay(p.ngayNhan)} · ${p.nhan}`}
+          nhanDong="Đóng khung sửa"
+          onDong={() => setMo(false)}
+        >
+          <div className="khung-noi-than sua-sai-hop">
           <nav className="loc" aria-label={`Chọn thao tác cho ${p.khach.ten}`}>
             {choPhep.map(([v, ten]) => (
               <button key={v} type="button" aria-pressed={viecDangChon === v} onClick={() => setViec(v)}>
@@ -317,13 +325,16 @@ export function BangSuaSai(props: {
               {loiForm}
             </p>
           )}
-          <FormLyDo
-            nhan="Lý do (bắt buộc)"
-            goi={TEN_VIEC.find(([v]) => v === viecDangChon)?.[1] ?? 'Lưu'}
-            onXacNhan={xacNhan}
-            onDong={() => setMo(false)}
-          />
-        </div>
+          </div>
+          <div className="khung-noi-chan">
+            <FormLyDo
+              nhan="Lý do (bắt buộc)"
+              goi={TEN_VIEC.find(([v]) => v === viecDangChon)?.[1] ?? 'Lưu'}
+              onXacNhan={xacNhan}
+              onDong={() => setMo(false)}
+            />
+          </div>
+        </KhungNoi>
       )}
     </div>
   )

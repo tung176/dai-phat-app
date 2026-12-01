@@ -1,0 +1,22 @@
+/* Chừa sẵn chỗ thanh cuộn để mở khung không làm danh sách phía sau xê dịch. */
+html { scrollbar-gutter: stable; }
+.khung-noi-nen { position: fixed; inset: 0; z-index: 15; background: rgba(15, 23, 42, .45); display: grid; place-items: center; padding: 12px; }
+.khung-noi { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 24px); display: flex; flex-direction: column; background: #fff; border-radius: 10px; box-shadow: 0 16px 48px rgba(0, 0, 0, .35); overflow: hidden; }
+.khung-noi.cao { height: min(720px, calc(100vh - 24px)); }
+.khung-noi:focus { outline: none; }
+.khung-noi-dau { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #dfe2e7; }
+.khung-noi-dau h3 { margin: 0; font-size: 1.1rem; }
+.khung-noi-dau p { margin: 2px 0 0; }
+.khung-noi-form { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.khung-noi-than { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; display: grid; gap: 8px; align-content: start; }
+.khung-noi-than > p { margin: 0; }
+.khung-noi-chan { flex: none; border-top: 1px solid #dfe2e7; padding: 10px 16px; background: #f8fafc; }
+.khung-noi-chan .hang { margin: 0; }
+/* Chân khung chốt tiền cao bằng nhau ở cả hai bước. Nút bước 1 nằm trên cùng, chỗ của ô ngày ở bước 2,
+   để bấm đúp "Trả khách" không rơi trúng nút thu tiền. */
+.khung-noi.cao .khung-noi-chan.hai-buoc { height: 156px; overflow-y: auto; }
+.khung-noi-chan .khung-tra { border: 0; padding: 0; background: none; }
+.khung-noi .nut-chot-xong { background: #b7ebc6; border-color: #7fd197; color: #0f4d24; font-weight: 700; }
+.khung-noi .ly-do button[type="submit"] { background: #b3261e; border-color: #b3261e; color: #fff; font-weight: 700; }
+.khung-noi .sua-sai-hop { border: 0; border-radius: 0; margin: 0; padding: 12px 16px; }
+.khung-noi .khung-noi-chan .ly-do { grid-template-columns: minmax(0, 1fr); }

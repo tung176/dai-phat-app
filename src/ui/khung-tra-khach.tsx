@@ -5,12 +5,14 @@ import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { useDangGhi } from './dung-co-ban.ts'
 import './khung-tra-khach.css'
 
+const CHO_BAM_MS = 400
+
 /** Ngày trả vừa lưu, để nhập bù nhiều phiếu cùng ngày. Tải lại trang là mất. */
 let ngayVuaDung: NgayIso | undefined
 
 /**
  * Chọn ngày trả rồi bấm Tiền mặt hoặc Chuyển khoản: một lần bấm vừa chọn cách trả vừa lưu.
- * Không điền sẵn ngày, không chọn sẵn cách trả. Là div (không phải form) để nằm được trong khung chốt tiền.
+ * Ngày điền sẵn bằng ngày nhận, phần ngày được bôi để gõ đè; không chọn sẵn cách trả. Là div (không phải form) để nằm được trong khung chốt tiền.
  */
 export function KhungTraKhach(props: {
   tien: number
@@ -18,10 +20,15 @@ export function KhungTraKhach(props: {
   onTra: (ngay: NgayIso, pt: PhuongThuc) => Promise<boolean>
   onQuayLai: () => void
 }) {
-  const [chu, setChu] = useState('')
+  const [chu, setChu] = useState(() => hienNgay(props.ngayNhan))
   const [dangGhi, ghi] = useDangGhi()
   const o = useRef<HTMLInputElement>(null)
-  useEffect(() => o.current?.focus(), [])
+  const moLuc = useRef(0)
+  useEffect(() => {
+    moLuc.current = performance.now()
+    o.current?.focus({ preventScroll: true })
+    o.current?.setSelectionRange(0, 2)
+  }, [])
 
   const homNay = homNayIso()
   const homQua = ngayHomTruoc(homNay)
@@ -45,7 +52,8 @@ export function KhungTraKhach(props: {
   ]
 
   function tra(pt: PhuongThuc) {
-    if (!iso || loi) return
+    // Vừa mở đã có sẵn ngày: bỏ qua cú bấm đúp lỡ tay để không thu tiền ngoài ý muốn.
+    if (!iso || loi || performance.now() - moLuc.current < CHO_BAM_MS) return
     void ghi(async () => {
       if (await props.onTra(iso, pt)) ngayVuaDung = iso
     })
@@ -64,7 +72,7 @@ export function KhungTraKhach(props: {
     >
       <div className="khung-tra-ngay">
         <label>
-          Ngày trả (bắt buộc)
+          {iso === props.ngayNhan ? 'Ngày trả (đang là ngày nhận)' : 'Ngày trả (bắt buộc)'}
           <input
             ref={o}
             value={chu}

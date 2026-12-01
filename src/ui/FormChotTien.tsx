@@ -4,8 +4,8 @@ import { moTaTheoDong } from '../core/dong-nhan-do.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import type { NgayIso, Phieu, PhuongThuc } from '../core/types.ts'
 import { BangDongTien } from './chon-dich-vu.tsx'
-import { NutDong } from './co-ban.tsx'
-import { escDong } from './dung-co-ban.ts'
+import { hienNgay } from './dinh-dang.ts'
+import { KhungNoi } from './khung-noi.tsx'
 import { formTienTuPhieu, tinhFormTien, type FormTien } from './form-tien.ts'
 import { KhungTraKhach } from './khung-tra-khach.tsx'
 
@@ -23,12 +23,12 @@ export default function FormChotTien({ phieu, bangGia, onChot, onChotVaTra }: Fo
   const [form, setForm] = useState<FormTien>()
   const [loi, setLoi] = useState('')
   const [dangGhi, setDangGhi] = useState(false)
-  const khung = useRef<HTMLFieldSetElement>(null)
+  const khung = useRef<HTMLDivElement>(null)
   const dangMo = form !== undefined
 
   // Mở khung thì đặt con trỏ vào ô số đầu tiên.
   useEffect(() => {
-    if (dangMo) khung.current?.querySelector<HTMLInputElement>('input:not([type="search"])')?.focus()
+    if (dangMo) khung.current?.querySelector<HTMLInputElement>('input:not([type="search"])')?.focus({ preventScroll: true })
   }, [dangMo])
 
   function moHoacDong() {
@@ -62,14 +62,7 @@ export default function FormChotTien({ phieu, bangGia, onChot, onChotVaTra }: Fo
   }
 
   return (
-    <form
-      className="form-chot"
-      onSubmit={(e) => {
-        e.preventDefault()
-        // Đang chọn ngày trả thì Enter không được chốt tiền ngầm.
-        if (!buocTra) void xacNhan()
-      }}
-    >
+    <div className="form-chot">
       <button
         type="button"
         className="nut-chot"
@@ -80,46 +73,64 @@ export default function FormChotTien({ phieu, bangGia, onChot, onChotVaTra }: Fo
         Chốt tiền
       </button>
       {form && (
-        <fieldset className="chi-tiet" ref={khung} onKeyDown={escDong(moHoacDong)}>
-          <legend>Xác nhận {phieu.khach.ten}</legend>
-          <NutDong nhan="Đóng khung chốt tiền" onDong={moHoacDong} />
-          <BangDongTien
-            bangGia={bangGia}
-            form={form}
-            onDoi={(f) => {
-              setForm(f)
-              setLoi('')
-              // Sửa số tiền thì quay lại bước đầu để xem lại trước khi thu.
-              setBuocTra(false)
+        <KhungNoi
+          cao
+          nhan={`Xác nhận ${phieu.khach.ten}`}
+          tieuDe={phieu.khach.tenHienThi}
+          phu={`Nhận ${hienNgay(phieu.ngayNhan)} · ${phieu.moTa}${phieu.ghiChu ? ` (${phieu.ghiChu})` : ''}`}
+          nhanDong="Đóng khung chốt tiền"
+          onDong={moHoacDong}
+        >
+          <form
+            className="khung-noi-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              // Đang chọn ngày trả thì Enter không được chốt tiền ngầm.
+              if (!buocTra) void xacNhan()
             }}
-          />
-          {loi && (
-            <p role="alert" className="loi">
-              {loi}
-            </p>
-          )}
-          {daTinh?.chiTiet ? (
-            <KhungTraKhach
-              tien={daTinh.tong}
-              ngayNhan={phieu.ngayNhan}
-              onTra={(ngay, pt) => onChotVaTra(daTinh.tong, daTinh.chiTiet, moTaMoi(daTinh.chiTiet), ngay, pt)}
-              onQuayLai={() => setBuocTra(false)}
-            />
-          ) : (
-            <div className="hang">
-              <button type="submit" disabled={dangGhi}>
-                {dangGhi ? 'Đang ghi…' : 'Chốt tiền'}
-              </button>
-              <button type="button" className="nut-tra" disabled={dangGhi} onClick={sangBuocTra}>
-                Trả khách
-              </button>
-              <button type="button" className="phu-nut" onClick={moHoacDong}>
-                Bỏ qua
-              </button>
+          >
+            <div className="khung-noi-than" ref={khung}>
+              <BangDongTien
+                bangGia={bangGia}
+                form={form}
+                onDoi={(f) => {
+                  setForm(f)
+                  setLoi('')
+                  // Sửa số tiền thì quay lại bước đầu để xem lại trước khi thu.
+                  setBuocTra(false)
+                }}
+              />
             </div>
-          )}
-        </fieldset>
+            <div className="khung-noi-chan hai-buoc">
+              {loi && (
+                <p role="alert" className="loi">
+                  {loi}
+                </p>
+              )}
+              {daTinh?.chiTiet ? (
+                <KhungTraKhach
+                  tien={daTinh.tong}
+                  ngayNhan={phieu.ngayNhan}
+                  onTra={(ngay, pt) => onChotVaTra(daTinh.tong, daTinh.chiTiet, moTaMoi(daTinh.chiTiet), ngay, pt)}
+                  onQuayLai={() => setBuocTra(false)}
+                />
+              ) : (
+                <div className="hang">
+                  <button type="submit" className="nut-chot-xong" disabled={dangGhi}>
+                    {dangGhi ? 'Đang ghi…' : 'Chốt tiền'}
+                  </button>
+                  <button type="button" className="nut-tra" disabled={dangGhi} onClick={sangBuocTra}>
+                    Trả khách
+                  </button>
+                  <button type="button" className="phu-nut" onClick={moHoacDong}>
+                    Bỏ qua
+                  </button>
+                </div>
+              )}
+            </div>
+          </form>
+        </KhungNoi>
       )}
-    </form>
+    </div>
   )
 }

@@ -5,6 +5,7 @@ import type { DichVuSuaSai } from '../core/sua-sai-service.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import type { Phieu, PhuongThuc } from '../core/types.ts'
 import { hienNgay, hienTien, nhanNguonPhieu } from './dinh-dang.ts'
+import { KhungNoi } from './khung-noi.tsx'
 import { KhungTraKhach } from './khung-tra-khach.tsx'
 import FormChotTien from './FormChotTien.tsx'
 import { BangSuaSai, FormLyDo } from './sua-sai-ui.tsx'
@@ -116,12 +117,31 @@ export function DongPhieu(props: {
               Trả khách
             </button>
             {dangTra && (
-              <KhungTraKhach
-                tien={p.tongTien}
-                ngayNhan={p.ngayNhan}
-                onTra={(ngay, pt) => h.onTra(p.id, p.tongTien!, ngay, pt)}
-                onQuayLai={() => setDangTra(false)}
-              />
+              <KhungNoi
+                nhan={`Trả khách ${p.khach.ten}`}
+                tieuDe={p.khach.tenHienThi}
+                phu={`Nhận ${hienNgay(p.ngayNhan)}`}
+                nhanDong="Đóng khung trả khách"
+                onDong={() => setDangTra(false)}
+              >
+                <div className="khung-noi-than">
+                  <p>
+                    {p.moTa}
+                    {p.ghiChu ? ` (${p.ghiChu})` : ''}
+                  </p>
+                  <p>
+                    <strong>Số tiền: {hienTien(p.tongTien)}</strong>
+                  </p>
+                </div>
+                <div className="khung-noi-chan">
+                  <KhungTraKhach
+                    tien={p.tongTien}
+                    ngayNhan={p.ngayNhan}
+                    onTra={(ngay, pt) => h.onTra(p.id, p.tongTien!, ngay, pt)}
+                    onQuayLai={() => setDangTra(false)}
+                  />
+                </div>
+              </KhungNoi>
             )}
           </div>
         )}

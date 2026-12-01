@@ -2,9 +2,9 @@
 .khung-tra p { margin: 0; }
 .khung-tra-ngay, .khung-tra-cach { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .khung-tra-ngay label { display: grid; gap: 2px; font-size: .85rem; }
-.khung-tra-ngay input { width: 150px; }
+.khung-tra-ngay label { min-width: 190px; }
+.khung-tra-ngay input { width: 100%; }
 .khung-tra-ngay button[aria-pressed="true"] { background: #e6eefb; border-color: #1f5fd6; color: #174aa8; font-weight: 700; }
-/* Cụ thể hơn các luật màu nút trong dòng phiếu và khung chốt tiền. */
-.phieu .khung-tra .nut-thu { background: #1f5fd6; border-color: #1f5fd6; color: #fff; font-weight: 700; padding: 10px 14px; }
-.phieu .khung-tra .nut-thu:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #475569; cursor: not-allowed; }
+.khung-tra .khung-tra-cach .nut-thu { background: #1f5fd6; border-color: #1f5fd6; color: #fff; font-weight: 700; padding: 10px 14px; }
+.khung-tra .khung-tra-cach .nut-thu:disabled { background: #cbd5e1; border-color: #cbd5e1; color: #475569; cursor: not-allowed; }
 .khung-tra-cach > :last-child { margin-left: auto; }

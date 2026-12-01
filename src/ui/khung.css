@@ -79,7 +79,7 @@
   .mds .thao-tac > .ly-do { grid-column: 1 / -1; }
 
   /* Dòng đang mở khung: tên và mô tả nằm ngang hàng với hàng nút. */
-  .mds .phieu:has(.sua-sai-hop, fieldset.chi-tiet, .ly-do, .khung-tra) { align-items: start; }
+  .mds .phieu:has(.thao-tac > .ly-do) { align-items: start; }
 
   /* Màn Khách và Nhóm khách: cũng thẳng cột. */
   .ds-cot .phieu { gap: 12px; align-items: center; }
