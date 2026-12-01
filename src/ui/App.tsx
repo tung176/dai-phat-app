@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LoiNghiepVu, type Phieu } from '../core/types.ts'
+import { LoiNghiepVu, type Phieu, type PhuongThuc } from '../core/types.ts'
 import { taoDichVuThat, type HeThongDichVu, type KetNoiSheets } from './dich-vu.ts'
 import { ChiBaoDongBo, ManCaiDat } from './cai-dat.tsx'
 import { useTrangThaiDongBo } from './dung-trang-thai-dong-bo.ts'
 import { ManHinhKhach } from './khach-ui.tsx'
 import { ManCaiDatSuaSai, ManXemLai } from './sua-sai-ui.tsx'
 import { CAI_DAT_MAC_DINH, type CongTacChucNang } from '../core/nhat-ky-phieu.ts'
-import { homNayIso } from './dinh-dang.ts'
+import { hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { ManNhomKhach } from './nhom-khach-ui.tsx'
 import { taoLuuNguongNhom } from '../core/nhom-khach-cai-dat.ts'
 import { ManNhapLo } from './nhap-lo-ui.tsx'
@@ -20,35 +20,14 @@ import { mucDungDichVu } from '../core/muc-dung.ts'
 import { ManDoChuaLay } from './man-do-chua-lay.tsx'
 import { ManBangGia } from './man-bang-gia.tsx'
 import type { HanhDongPhieu } from './dong-phieu-ui.tsx'
+import { MENU, diaChiMan, manTuDiaChi, type Man } from './man-hinh.ts'
 import './khung.css'
 
-type Man =
-  | 'phieu'
-  | 'do-chua-lay'
-  | 'khach'
-  | 'bao-cao'
-  | 'nhap-lo'
-  | 'nhap-lich-su'
-  | 'nhom-khach'
-  | 'xem-lai'
-  | 'bang-gia'
-  | 'cai-dat'
-
-/** Menu ngang trên máy tính, việc dùng hằng ngày xếp trước. */
-const MENU: Array<[Man, string]> = [
-  ['phieu', 'Phiếu'],
-  ['do-chua-lay', 'Đồ chưa lấy'],
-  ['khach', 'Khách'],
-  ['bang-gia', 'Bảng giá'],
-  ['bao-cao', 'Báo cáo'],
-  ['nhom-khach', 'Nhóm khách'],
-  ['nhap-lo', 'Nhập lô từ sổ'],
-  ['nhap-lich-su', 'Nhập lịch sử'],
-  ['xem-lai', 'Xem lại thay đổi'],
-  ['cai-dat', 'Cài đặt'],
-]
 /** Thanh tab dưới đáy trên điện thoại; các màn còn lại nằm trong "Khác". */
 const TAB_DIEN_THOAI: Man[] = ['phieu', 'do-chua-lay', 'khach', 'bao-cao']
+
+const tinDaTra = (tien: number, ngay: string, pt: PhuongThuc) =>
+  `Đã trả khách ${hienTien(tien)}, ${pt === 'tien-mat' ? 'tiền mặt' : 'chuyển khoản'}, ngày ${hienNgay(ngay)}.`
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -60,7 +39,7 @@ export default function App() {
   const bangGia = useBangGia(kn)
   const dv = he.phieu
   const [luuNguongNhom] = useState(() => taoLuuNguongNhom(localStorage))
-  const [man, setMan] = useState<Man>('phieu')
+  const [man, setMan] = useState<Man>(() => manTuDiaChi(window.location.hash))
   const [moKhac, setMoKhac] = useState(false)
   const [ds, setDs] = useState<Phieu[]>([])
   const [loi, setLoi] = useState('')
@@ -114,7 +93,13 @@ export default function App() {
     chay: (viec) => chayThaoTac(viec, 'Đã lưu thay đổi.'),
     onChot: (id, tien, chiTiet, moTa) =>
       chayThaoTac(() => dv.chotTien(id, tien, chiTiet, moTa), 'Đã chốt tiền, phiếu chuyển sang Chờ trả khách.'),
-    onTra: (id, ngay, pt) => chayThaoTac(() => dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt }), 'Đã trả khách.'),
+    onTra: (id, tien, ngay, pt) =>
+      chayThaoTac(() => dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt }), tinDaTra(tien, ngay, pt)),
+    onChotVaTra: (id, tien, chiTiet, moTa, ngay, pt) =>
+      chayThaoTac(async () => {
+        await dv.chotTien(id, tien, chiTiet, moTa)
+        await dv.traKhach(id, { ngayTra: ngay, phuongThuc: pt })
+      }, tinDaTra(tien, ngay, pt)),
     onDong: (id, lyDo) => chayThaoTac(() => he.suaSai.huy(id, lyDo), 'Đã đóng phiếu.'),
   }
 
@@ -127,16 +112,57 @@ export default function App() {
   const doiDs = () => void dv.danhSach().then(setDs)
   const doiGiamSat = () => void lamMoiGiamSat(he)
 
-  function chonMan(m: Man) {
+  const hienMan = useCallback((m: Man) => {
     setMan(m)
     setLoi('')
     setTin('')
     setMoKhac(false)
     window.scrollTo(0, 0)
+  }, [])
+
+  // Địa chỉ đổi (bấm menu, nút Back, sửa tay) thì hiện màn tương ứng.
+  useEffect(() => {
+    const doi = () => hienMan(manTuDiaChi(window.location.hash))
+    window.addEventListener('hashchange', doi)
+    return () => window.removeEventListener('hashchange', doi)
+  }, [hienMan])
+
+  function chonMan(m: Man) {
+    if (window.location.hash !== diaChiMan(m)) window.location.hash = diaChiMan(m)
+    hienMan(m)
+  }
+
+  function soCua(m: Man) {
+    const dem = m === 'do-chua-lay' ? soDoChuaLay : m === 'xem-lai' ? chuaXem : 0
+    return (
+      dem > 0 && (
+        <span className={m === 'xem-lai' ? 'so-chua-xem' : 'so-dem'} aria-label={`${dem} mục`}>
+          {dem}
+        </span>
+      )
+    )
+  }
+
+  /** Menu trên máy tính là liên kết thật: chuột phải, Ctrl + bấm, chuột giữa đều mở được tab mới. */
+  function lienKetMan([m, ten]: [Man, string]) {
+    return (
+      <a
+        key={m}
+        href={diaChiMan(m)}
+        aria-current={man === m ? 'page' : undefined}
+        onClick={(e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return
+          e.preventDefault()
+          chonMan(m)
+        }}
+      >
+        {ten}
+        {soCua(m)}
+      </a>
+    )
   }
 
   function nutMan([m, ten]: [Man, string]) {
-    const dem = m === 'do-chua-lay' ? soDoChuaLay : m === 'xem-lai' ? chuaXem : 0
     return (
       <button
         key={m}
@@ -146,11 +172,7 @@ export default function App() {
         onClick={() => chonMan(m)}
       >
         {ten}
-        {dem > 0 && (
-          <span className={m === 'xem-lai' ? 'so-chua-xem' : 'so-dem'} aria-label={`${dem} mục`}>
-            {dem}
-          </span>
-        )}
+        {soCua(m)}
       </button>
     )
   }
@@ -168,7 +190,7 @@ export default function App() {
         <ChiBaoDongBo trangThai={trangThaiDongBo} onMoCaiDat={() => chonMan('cai-dat')} />
       </header>
       <nav className="khung-nav" aria-label="Màn hình">
-        {MENU.map(nutMan)}
+        {MENU.map(lienKetMan)}
       </nav>
       <main className="khung-noi-dung">
         {(man === 'phieu' || man === 'do-chua-lay') && (

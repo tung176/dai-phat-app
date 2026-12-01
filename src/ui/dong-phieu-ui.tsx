@@ -4,7 +4,8 @@ import type { CongTacChucNang } from '../core/nhat-ky-phieu.ts'
 import type { DichVuSuaSai } from '../core/sua-sai-service.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
 import type { Phieu, PhuongThuc } from '../core/types.ts'
-import { docNgay, hienNgay, hienTien, homNayIso, nhanNguonPhieu } from './dinh-dang.ts'
+import { hienNgay, hienTien, nhanNguonPhieu } from './dinh-dang.ts'
+import { KhungTraKhach } from './khung-tra-khach.tsx'
 import FormChotTien from './FormChotTien.tsx'
 import { BangSuaSai, FormLyDo } from './sua-sai-ui.tsx'
 
@@ -20,7 +21,9 @@ export interface HanhDongPhieu {
   bangGia: DichVu[]
   chay: (viec: () => Promise<unknown>) => Promise<boolean>
   onChot: (id: string, tien: number, chiTiet: ChiTietTien, moTa?: string) => Promise<boolean>
-  onTra: (id: string, ngay: string, pt: PhuongThuc) => Promise<boolean>
+  onTra: (id: string, tien: number, ngay: string, pt: PhuongThuc) => Promise<boolean>
+  /** Từ khung chốt tiền: chốt rồi trả luôn. */
+  onChotVaTra: (id: string, tien: number, chiTiet: ChiTietTien, moTa: string | undefined, ngay: string, pt: PhuongThuc) => Promise<boolean>
   onDong: (id: string, lyDo: string) => Promise<boolean>
 }
 
@@ -33,9 +36,7 @@ export function DongPhieu(props: {
   theoCot?: boolean
 }) {
   const { phieu: p, hanhDong: h } = props
-  const [ngayTra, setNgayTra] = useState(hienNgay(homNayIso()))
-  const [pt, setPt] = useState<PhuongThuc>('tien-mat')
-  const [loiNgay, setLoiNgay] = useState('')
+  const [dangTra, setDangTra] = useState(false)
   const [dangDong, setDangDong] = useState(false)
   const [xemHet, setXemHet] = useState(false)
   const nguon = nhanNguonPhieu(p.nguon)
@@ -106,43 +107,23 @@ export function DongPhieu(props: {
             phieu={p}
             bangGia={h.bangGia}
             onChot={(tien, chiTiet, moTa) => h.onChot(p.id, tien, chiTiet, moTa)}
+            onChotVaTra={(tien, chiTiet, moTa, ngay, pt) => h.onChotVaTra(p.id, tien, chiTiet, moTa, ngay, pt)}
           />
         )}
-        {p.nhan === 'Chờ trả khách' && (
-          <form
-            className="hang"
-            onSubmit={(e) => {
-              e.preventDefault()
-              const iso = docNgay(ngayTra)
-              if (!iso) {
-                setLoiNgay('Ngày trả cần theo dạng dd/mm/yyyy.')
-                return
-              }
-              setLoiNgay('')
-              void h.onTra(p.id, iso, pt)
-            }}
-          >
-            <input
-              aria-label={`Ngày trả ${p.khach.ten}`}
-              value={ngayTra}
-              onChange={(e) => setNgayTra(e.target.value)}
-              inputMode="numeric"
-            />
-            <select
-              aria-label={`Phương thức ${p.khach.ten}`}
-              value={pt}
-              onChange={(e) => setPt(e.target.value as PhuongThuc)}
-            >
-              <option value="tien-mat">Tiền mặt</option>
-              <option value="chuyen-khoan">Chuyển khoản</option>
-            </select>
-            <button type="submit">Trả khách</button>
-            {loiNgay && (
-              <span role="alert" className="loi">
-                {loiNgay}
-              </span>
+        {p.nhan === 'Chờ trả khách' && p.tongTien !== undefined && (
+          <div className="tra-khach">
+            <button type="button" className="nut-tra" aria-expanded={dangTra} onClick={() => setDangTra(!dangTra)}>
+              Trả khách
+            </button>
+            {dangTra && (
+              <KhungTraKhach
+                tien={p.tongTien}
+                ngayNhan={p.ngayNhan}
+                onTra={(ngay, pt) => h.onTra(p.id, p.tongTien!, ngay, pt)}
+                onQuayLai={() => setDangTra(false)}
+              />
             )}
-          </form>
+          </div>
         )}
         {conODoTiem && !dangDong && (
           <button

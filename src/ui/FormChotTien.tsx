@@ -2,20 +2,24 @@ import { useEffect, useRef, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { moTaTheoDong } from '../core/dong-nhan-do.ts'
 import type { ChiTietTien } from '../core/tinh-tien.ts'
-import type { Phieu } from '../core/types.ts'
+import type { NgayIso, Phieu, PhuongThuc } from '../core/types.ts'
 import { BangDongTien } from './chon-dich-vu.tsx'
 import { NutDong } from './co-ban.tsx'
 import { escDong } from './dung-co-ban.ts'
 import { formTienTuPhieu, tinhFormTien, type FormTien } from './form-tien.ts'
+import { KhungTraKhach } from './khung-tra-khach.tsx'
 
 export interface FormChotTienProps {
   phieu: Phieu
   bangGia: DichVu[]
   onChot: (tongTien: number, chiTiet: ChiTietTien, moTa?: string) => Promise<boolean>
+  onChotVaTra: (tongTien: number, chiTiet: ChiTietTien, moTa: string, ngay: NgayIso, pt: PhuongThuc) => Promise<boolean>
 }
 
 /** Bấm Chốt tiền để mở khung xác nhận; đủ số mọi dòng thì phiếu mới sang "Chờ trả khách". */
-export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienProps) {
+export default function FormChotTien({ phieu, bangGia, onChot, onChotVaTra }: FormChotTienProps) {
+  /** Đang ở bước chọn ngày và cách trả. */
+  const [buocTra, setBuocTra] = useState(false)
   const [form, setForm] = useState<FormTien>()
   const [loi, setLoi] = useState('')
   const [dangGhi, setDangGhi] = useState(false)
@@ -29,7 +33,19 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
 
   function moHoacDong() {
     setLoi('')
+    setBuocTra(false)
     setForm(form ? undefined : formTienTuPhieu(phieu, bangGia))
+  }
+
+  // Mô tả phiếu là dịch vụ đã xác nhận; chữ ghi tạm lúc nhận (từ sổ, gõ tay) được thay hẳn.
+  const moTaMoi = (chiTiet: ChiTietTien) => moTaTheoDong(phieu.moTa, bangGia, chiTiet.dong)
+  const daTinh = form && buocTra ? tinhFormTien(form) : undefined
+
+  function sangBuocTra() {
+    if (!form || dangGhi) return
+    const kq = tinhFormTien(form)
+    setLoi(kq.chiTiet ? '' : kq.loi)
+    setBuocTra(kq.chiTiet !== undefined)
   }
 
   async function xacNhan() {
@@ -40,10 +56,8 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
       return
     }
     setLoi('')
-    // Mô tả phiếu là dịch vụ đã xác nhận; chữ ghi tạm lúc nhận (từ sổ, gõ tay) được thay hẳn.
-    const moTa = moTaTheoDong(phieu.moTa, bangGia, kq.chiTiet.dong)
     setDangGhi(true)
-    await onChot(kq.tong, kq.chiTiet, moTa)
+    await onChot(kq.tong, kq.chiTiet, moTaMoi(kq.chiTiet))
     setDangGhi(false)
   }
 
@@ -52,7 +66,8 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
       className="form-chot"
       onSubmit={(e) => {
         e.preventDefault()
-        void xacNhan()
+        // Đang chọn ngày trả thì Enter không được chốt tiền ngầm.
+        if (!buocTra) void xacNhan()
       }}
     >
       <button
@@ -74,6 +89,8 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
             onDoi={(f) => {
               setForm(f)
               setLoi('')
+              // Sửa số tiền thì quay lại bước đầu để xem lại trước khi thu.
+              setBuocTra(false)
             }}
           />
           {loi && (
@@ -81,14 +98,26 @@ export default function FormChotTien({ phieu, bangGia, onChot }: FormChotTienPro
               {loi}
             </p>
           )}
-          <div className="hang">
-            <button type="submit" disabled={dangGhi}>
-              {dangGhi ? 'Đang ghi…' : 'Xác nhận xong'}
-            </button>
-            <button type="button" className="phu-nut" onClick={moHoacDong}>
-              Bỏ qua
-            </button>
-          </div>
+          {daTinh?.chiTiet ? (
+            <KhungTraKhach
+              tien={daTinh.tong}
+              ngayNhan={phieu.ngayNhan}
+              onTra={(ngay, pt) => onChotVaTra(daTinh.tong, daTinh.chiTiet, moTaMoi(daTinh.chiTiet), ngay, pt)}
+              onQuayLai={() => setBuocTra(false)}
+            />
+          ) : (
+            <div className="hang">
+              <button type="submit" disabled={dangGhi}>
+                {dangGhi ? 'Đang ghi…' : 'Chốt tiền'}
+              </button>
+              <button type="button" className="nut-tra" disabled={dangGhi} onClick={sangBuocTra}>
+                Trả khách
+              </button>
+              <button type="button" className="phu-nut" onClick={moHoacDong}>
+                Bỏ qua
+              </button>
+            </div>
+          )}
         </fieldset>
       )}
     </form>
