@@ -1,7 +1,8 @@
 /** Trạng thái bản nháp nhập sổ. Giữ ở mức module để chuyển menu rồi quay lại vẫn còn; tải lại trang là hết. */
 import { useCallback, useEffect, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
-import { ghepMoTa } from '../core/dong-nhan-do.ts'
+import { ghepMoTa, goiYLuongTuTien } from '../core/dong-nhan-do.ts'
+import { tronMotSoLe } from '../core/tinh-tien.ts'
 import type { DichVuDaDuyet, PhieuDuKien } from '../core/nhap-lo-service.ts'
 import { ghepDichVu, kiemTraDichVu } from '../core/phieu-nhap.ts'
 import { docKg, docSo } from './form-tien.ts'
@@ -14,6 +15,8 @@ export interface DongThe {
   soLuong: string
   kg: string
   tien: string
+  /** Số lượng do app gợi ý (hoặc chưa có) thì được gợi ý lại theo tiền. */
+  luongTuDien: boolean
 }
 
 export interface DichVuThe {
@@ -28,7 +31,16 @@ let demDong = 0
 const chuoi = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','))
 
 export function dongTrong(chu: string, goiY: DichVu[] = []): DongThe {
-  return { id: ++demDong, chu, goiY, soLuong: '', kg: '', tien: '' }
+  return { id: ++demDong, chu, goiY, soLuong: '', kg: '', tien: '', luongTuDien: true }
+}
+
+/** Sửa một dòng của thẻ: đổi tiền hoặc dịch vụ thì gợi ý số lượng, trừ khi số lượng đã được ghi hay tự gõ. */
+export function capNhatDongThe(d: DongThe, phan: Partial<DongThe>): DongThe {
+  const moi = { ...d, ...phan }
+  if (phan.soLuong !== undefined) return { ...moi, luongTuDien: phan.soLuong.trim() === '' }
+  const doiCan = 'tien' in phan || 'dichVu' in phan
+  if (!doiCan || !moi.luongTuDien || moi.dichVu?.kieu !== 'so-luong') return moi
+  return { ...moi, soLuong: chuoi(goiYLuongTuTien(moi.dichVu, docSo(moi.tien) ?? Number.NaN)) }
 }
 
 const dauCua = (p: PhieuDuKien, bangGia: DichVu[]) => `${p.moTa}|${p.tien ?? ''}|${bangGia.length}`
@@ -37,15 +49,20 @@ export function dichVuMacDinh(p: PhieuDuKien, bangGia: DichVu[]): DichVuThe {
   return {
     dau: dauCua(p, bangGia),
     khongPhan: false,
-    dong: ghepDichVu(p.moTa, p.tien, bangGia).map((d) => ({
-      id: ++demDong,
-      chu: d.chu,
-      ...(d.dichVu ? { dichVu: d.dichVu } : {}),
-      goiY: d.goiY,
-      soLuong: chuoi(d.soLuong),
-      kg: chuoi(d.kg),
-      tien: chuoi(d.tien),
-    })),
+    dong: ghepDichVu(p.moTa, p.tien, bangGia).map((d) => {
+      const dong: DongThe = {
+        id: ++demDong,
+        chu: d.chu,
+        ...(d.dichVu ? { dichVu: d.dichVu } : {}),
+        goiY: d.goiY,
+        soLuong: chuoi(d.soLuong),
+        kg: chuoi(d.kg),
+        tien: chuoi(d.tien),
+        luongTuDien: d.soLuong === undefined,
+      }
+      // Sổ không ghi số lượng thì gợi ý theo tiền.
+      return capNhatDongThe(dong, { tien: dong.tien })
+    }),
   }
 }
 
@@ -70,7 +87,7 @@ export function kiemTraThe(p: PhieuDuKien, the: DichVuThe): KiemTraThe {
   const dong = the.dong.map((d) => ({
     chu: d.chu,
     dichVu: d.dichVu,
-    soLuong: docSo(d.soLuong),
+    soLuong: docKg(d.soLuong),
     kg: docKg(d.kg),
     tien: docSo(d.tien),
   }))
@@ -80,7 +97,7 @@ export function kiemTraThe(p: PhieuDuKien, the: DichVuThe): KiemTraThe {
   const gop = new Map<string, { dichVu: DichVu; soLuong?: number }>()
   for (const d of dong) {
     const cu = gop.get(d.dichVu!.ten)
-    const soLuong = (cu?.soLuong ?? 0) + (d.soLuong && d.soLuong > 0 ? d.soLuong : 0)
+    const soLuong = tronMotSoLe((cu?.soLuong ?? 0) + (d.soLuong && d.soLuong > 0 ? d.soLuong : 0))
     gop.set(d.dichVu!.ten, { dichVu: d.dichVu!, ...(soLuong ? { soLuong } : {}) })
   }
   const moTa = ghepMoTa([...gop.values()])

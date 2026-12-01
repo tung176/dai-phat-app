@@ -125,12 +125,12 @@ export function BangDongTien(props: { bangGia: DichVu[]; form: FormTien; onDoi: 
     <div className="chon-dv">
       {form.dong.map((d, i) => {
         const ten = `${d.dichVu.ten} dòng ${i + 1}`
-        const sl = docSo(d.soLuong)
+        const sl = docKg(d.soLuong)
         const theoBang =
           d.dichVu.kieu === 'kg'
             ? goiYTienTuKg(d.dichVu, docKg(d.kg) ?? Number.NaN)
             : sl !== undefined && sl > 0
-              ? sl * d.dichVu.donGia
+              ? Math.round(sl * d.dichVu.donGia)
               : undefined
         const tien = docSo(d.tien)
         const lech = theoBang !== undefined && tien !== undefined && Math.abs(tien - theoBang) > nguong
@@ -141,7 +141,7 @@ export function BangDongTien(props: { bangGia: DichVu[]; form: FormTien; onDoi: 
               {d.dichVu.kieu === 'kg' ? 'Số kg' : 'Số lượng'}
               <input
                 aria-label={`${d.dichVu.kieu === 'kg' ? 'Số kg' : 'Số lượng'} ${ten}`}
-                inputMode={d.dichVu.kieu === 'kg' ? 'decimal' : 'numeric'}
+                inputMode="decimal"
                 value={d.dichVu.kieu === 'kg' ? d.kg : d.soLuong}
                 onChange={(e) => doiMot(i, doiDong(d, d.dichVu.kieu === 'kg' ? 'kg' : 'soLuong', e.target.value))}
               />

@@ -108,6 +108,14 @@ export interface KetQuaChiTiet {
 
 export const NGUONG_CHENH_MAC_DINH = 10000
 
+/** Số lượng: lớn hơn 0, tối đa một chữ số lẻ. */
+export function laSoLuong(n: number | undefined): n is number {
+  return n !== undefined && Number.isFinite(n) && n > 0 && Math.abs(n * 10 - Math.round(n * 10)) < 1e-6
+}
+
+/** Làm tròn một chữ số lẻ (cũng để cộng dồn không ra 2,3000000000000003). */
+export const tronMotSoLe = (n: number): number => Math.round(n * 10) / 10
+
 function soDongDuong(n: number | undefined): n is number {
   return n !== undefined && Number.isInteger(n) && n > 0
 }
@@ -115,11 +123,11 @@ function soDongDuong(n: number | undefined): n is number {
 function tinhDong(d: DongDichVu): { dong: DongDaTinh; canhBao?: string } {
   const { dichVu } = d
   if (dichVu.kieu === 'so-luong') {
-    if (!soDongDuong(d.soLuong) || d.kg !== undefined) {
-      khongHopLe(`${dichVu.ten}: chỉ nhập số lượng nguyên dương.`)
+    if (!laSoLuong(d.soLuong) || d.kg !== undefined) {
+      khongHopLe(`${dichVu.ten}: số lượng phải lớn hơn 0, tối đa 1 chữ số lẻ.`)
     }
     if (d.tien !== undefined && !soDongDuong(d.tien)) khongHopLe(`${dichVu.ten}: thành tiền phải là số đồng nguyên dương.`)
-    const tien = d.tien ?? d.soLuong * dichVu.donGia
+    const tien = d.tien ?? Math.round(d.soLuong * dichVu.donGia)
     return { dong: { dichVu, soLuong: d.soLuong, tien, apDungToiThieu: false } }
   }
   if ((d.kg === undefined && d.tien === undefined) || d.soLuong !== undefined) {

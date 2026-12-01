@@ -4,7 +4,7 @@
  */
 import type { DichVu } from './bang-gia.ts'
 import { chuanHoaTen } from './khach.ts'
-import { tinhChiTiet, type ChiTietTien, type DongDichVu } from './tinh-tien.ts'
+import { laSoLuong, tinhChiTiet, type ChiTietTien, type DongDichVu } from './tinh-tien.ts'
 
 export interface DongGhep {
   /** Đoạn chữ trong sổ sinh ra dòng này. */
@@ -144,7 +144,7 @@ export function kiemTraDichVu(dong: Array<Omit<DongGhep, 'goiY'>>, tienSo: numbe
     const dv = d.dichVu!
     if (!nguyenDuong(d.tien)) return { loi: `${dv.ten}: chưa có thành tiền.` }
     if (dv.kieu === 'so-luong') {
-      if (!nguyenDuong(d.soLuong)) return { loi: `${dv.ten}: chưa có số lượng.` }
+      if (!laSoLuong(d.soLuong)) return { loi: `${dv.ten}: chưa có số lượng.` }
       ra.push({ dichVu: dv, soLuong: d.soLuong, tien: d.tien })
     } else {
       if (d.kg !== undefined && !(d.kg > 0)) return { loi: `${dv.ten}: số kg chưa đúng.` }

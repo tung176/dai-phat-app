@@ -35,7 +35,7 @@ describe('mô tả ghép từ bảng giá', () => {
 
   it('không chọn dịch vụ hoặc số chiếc sai thì từ chối', () => {
     expect(() => ghepMoTa([])).toThrowError(loiDuLieu)
-    expect(() => ghepMoTa([{ dichVu: giay, soLuong: 1.5 }])).toThrowError(loiDuLieu)
+    expect(() => ghepMoTa([{ dichVu: giay, soLuong: 1.25 }])).toThrowError(loiDuLieu)
   })
 
   it('ghép lại theo dòng đã xác nhận: cộng số chiếc, dịch vụ kg giữ số chiếc lúc nhận', () => {

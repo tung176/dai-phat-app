@@ -3,7 +3,7 @@
  * Không thêm cột trong Sheet: mô tả phiếu là tên dịch vụ ghép lại ("Giày × 2; Chăn ga"), đọc ngược theo tên.
  */
 import type { DichVu } from './bang-gia.ts'
-import { khongHopLe, tinhTienTuKg, type DongDichVu } from './tinh-tien.ts'
+import { khongHopLe, laSoLuong, tinhTienTuKg, tronMotSoLe, type DongDichVu } from './tinh-tien.ts'
 
 export interface DichVuNhan {
   dichVu: DichVu
@@ -12,7 +12,7 @@ export interface DichVuNhan {
 }
 
 const NOI = '; '
-const DUOI_SO_LUONG = / × (\d+)$/
+const DUOI_SO_LUONG = / × (\d+(?:[.,]\d)?)$/
 
 const laSoNguyenDuong = (n: number | undefined): n is number => n !== undefined && Number.isInteger(n) && n > 0
 
@@ -21,8 +21,8 @@ export function ghepMoTa(ds: DichVuNhan[]): string {
   return ds
     .map(({ dichVu, soLuong }) => {
       if (soLuong === undefined) return dichVu.ten
-      if (!laSoNguyenDuong(soLuong)) khongHopLe(`${dichVu.ten}: số chiếc phải là số nguyên dương.`)
-      return `${dichVu.ten} × ${soLuong}`
+      if (!laSoLuong(soLuong)) khongHopLe(`${dichVu.ten}: số lượng phải lớn hơn 0, tối đa 1 chữ số lẻ.`)
+      return `${dichVu.ten} × ${String(tronMotSoLe(soLuong)).replace('.', ',')}`
     })
     .join(NOI)
 }
@@ -44,10 +44,10 @@ export function tachMoTa(moTa: string, bangGia: DichVu[]): MoTaDaTach {
       const m = DUOI_SO_LUONG.exec(phan)
       if (m) {
         dichVu = bangGia.find((d) => d.ten === phan.slice(0, m.index))
-        soLuong = Number(m[1])
+        soLuong = Number(m[1]!.replace(',', '.'))
       }
     }
-    if (dichVu) ra.dong.push({ dichVu, ...(laSoNguyenDuong(soLuong) ? { soLuong } : {}) })
+    if (dichVu) ra.dong.push({ dichVu, ...(laSoLuong(soLuong) ? { soLuong } : {}) })
     else ra.khongKhop.push(phan)
   }
   return ra
@@ -66,7 +66,7 @@ export function moTaTheoDong(moTaCu: string, bangGia: DichVu[], dong: DongDichVu
   for (const d of dong) {
     const cu = gop.get(d.dichVu.ten)
     if (d.dichVu.kieu === 'so-luong') {
-      gop.set(d.dichVu.ten, { dichVu: d.dichVu, soLuong: (cu?.soLuong ?? 0) + (d.soLuong ?? 0) })
+      gop.set(d.dichVu.ten, { dichVu: d.dichVu, soLuong: tronMotSoLe((cu?.soLuong ?? 0) + (d.soLuong ?? 0)) })
     } else if (!cu) {
       const soLuong = daNhan.find((x) => x.dichVu.ten === d.dichVu.ten)?.soLuong
       gop.set(d.dichVu.ten, { dichVu: d.dichVu, ...(soLuong ? { soLuong } : {}) })
@@ -87,6 +87,13 @@ export function goiYKgTuTien(dichVu: DichVu, tien: number): number | undefined {
   return kg > 0 ? kg : undefined
 }
 
+/** Số lượng gợi ý khi biết tiền, làm tròn một chữ số lẻ. Dưới 0,1 thì không gợi ý. */
+export function goiYLuongTuTien(dichVu: DichVu, tien: number): number | undefined {
+  if (!laSoNguyenDuong(tien) || dichVu.donGia <= 0) return undefined
+  const sl = tronMotSoLe(tien / dichVu.donGia)
+  return sl > 0 ? sl : undefined
+}
+
 export interface DongXacNhan {
   dichVu: DichVu
   kg?: number
@@ -100,7 +107,7 @@ export function lapDongXacNhan(ds: DongXacNhan[]): DongDichVu[] {
   return ds.map(({ dichVu, kg, soLuong, tien }) => {
     if (dichVu.kieu === 'kg') {
       if (kg === undefined || !Number.isFinite(kg) || kg <= 0) khongHopLe(`${dichVu.ten}: chưa có số kg.`)
-    } else if (!laSoNguyenDuong(soLuong)) {
+    } else if (!laSoLuong(soLuong)) {
       khongHopLe(`${dichVu.ten}: chưa có số lượng.`)
     }
     if (!laSoNguyenDuong(tien)) khongHopLe(`${dichVu.ten}: chưa có thành tiền.`)

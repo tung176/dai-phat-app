@@ -143,7 +143,7 @@ describe('chi tiết phiếu: dòng dịch vụ, phụ thu, giảm giá', () => 
     ['dòng số lượng có tiền bằng 0', { dong: [{ dichVu: giay, soLuong: 1, tien: 0 }] }],
     ['dòng kg không có kg và tiền', { dong: [{ dichVu: quanAoThuong }] }],
     ['dòng số lượng thiếu số lượng', { dong: [{ dichVu: giay }] }],
-    ['số lượng lẻ', { dong: [{ dichVu: giay, soLuong: 1.5 }] }],
+    ['số lượng có hai chữ số lẻ', { dong: [{ dichVu: giay, soLuong: 1.25 }] }],
     ['phụ thu không dương', { dong: [{ dichVu: giay, soLuong: 1 }], phuThu: [{ soTien: 0, ghiChu: '' }] }],
     ['phần trăm quá 100', { dong: [{ dichVu: giay, soLuong: 1 }], giamGia: { loai: 'phan-tram', phanTram: 120 } }],
     ['giảm hơn cả tiền hàng', { dong: [{ dichVu: giay, soLuong: 1 }], giamGia: { loai: 'tien', soTien: 60000 } }],

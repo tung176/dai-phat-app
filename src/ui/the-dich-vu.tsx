@@ -3,7 +3,7 @@ import { kgSuyRa } from '../core/phieu-nhap.ts'
 import { OTimDichVu } from './chon-dich-vu.tsx'
 import { NutDong } from './co-ban.tsx'
 import { hienTien } from './dinh-dang.ts'
-import { dongTrong, type DichVuThe, type DongThe } from './dung-ban-nhap.ts'
+import { capNhatDongThe, dongTrong, type DichVuThe, type DongThe } from './dung-ban-nhap.ts'
 import { docKg, docSo } from './form-tien.ts'
 
 /** Các món của một thẻ nháp: chọn dịch vụ từ Bảng giá, chia tiền cho khớp tổng trong sổ. */
@@ -15,7 +15,7 @@ export function TheDichVu(props: {
 }) {
   const { the, tienSo, onDoi } = props
   const doiDong = (i: number, phan: Partial<DongThe>) =>
-    onDoi({ ...the, dong: the.dong.map((x, j) => (j === i ? { ...x, ...phan } : x)) })
+    onDoi({ ...the, dong: the.dong.map((x, j) => (j === i ? capNhatDongThe(x, phan) : x)) })
 
   if (the.khongPhan) {
     return (

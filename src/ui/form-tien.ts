@@ -2,12 +2,13 @@
 import type { DichVu } from '../core/bang-gia.ts'
 import {
   goiYKgTuTien,
+  goiYLuongTuTien,
   goiYTienTuKg,
   lapDongXacNhan,
   tachMoTa,
   type DichVuNhan,
 } from '../core/dong-nhan-do.ts'
-import { tinhChiTiet, type ChiTietTien, type GiamGia } from '../core/tinh-tien.ts'
+import { laSoLuong, tinhChiTiet, type ChiTietTien, type GiamGia } from '../core/tinh-tien.ts'
 import { LoiNghiepVu, type Phieu } from '../core/types.ts'
 
 export interface DongNhan {
@@ -23,6 +24,7 @@ export interface DongTien {
   tien: string
   /** Ô do app gợi ý thì được gợi ý lại; ô người dùng đã gõ thì giữ nguyên. */
   kgTuDien: boolean
+  luongTuDien: boolean
   tienTuDien: boolean
 }
 
@@ -40,7 +42,7 @@ export function docSo(chuoi: string): number | undefined {
   return s === '' ? undefined : Number(s.replace(/\./g, ''))
 }
 
-/** Số kg: dấu phẩy hoặc chấm là thập phân. */
+/** Số kg và số lượng: dấu phẩy hoặc chấm là thập phân. */
 export function docKg(chuoi: string): number | undefined {
   const s = chuoi.trim().replace(/\s/g, '')
   return s === '' ? undefined : Number(s.replace(',', '.'))
@@ -58,16 +60,21 @@ export function dongMoi(dichVu: DichVu, soLuong?: number): DongTien {
     soLuong: '',
     tien: '',
     kgTuDien: true,
+    luongTuDien: true,
     tienTuDien: true,
   }
-  return soLuong !== undefined && dichVu.kieu === 'so-luong' ? doiDong(d, 'soLuong', String(soLuong)) : d
+  return soLuong !== undefined && dichVu.kieu === 'so-luong' ? doiDong(d, 'soLuong', hienSo(soLuong)) : d
 }
 
 /** Đổi một ô và gợi ý ô còn lại theo bảng giá. */
 export function doiDong(d: DongTien, o: 'kg' | 'soLuong' | 'tien', giaTri: string): DongTien {
   if (o === 'tien') {
     const moi = { ...d, tien: giaTri, tienTuDien: giaTri.trim() === '' }
-    if (d.dichVu.kieu !== 'kg' || !d.kgTuDien) return moi
+    if (d.dichVu.kieu === 'so-luong') {
+      if (!d.luongTuDien) return moi
+      return { ...moi, soLuong: hienSo(goiYLuongTuTien(d.dichVu, docSo(giaTri) ?? Number.NaN)) }
+    }
+    if (!d.kgTuDien) return moi
     return { ...moi, kg: hienSo(goiYKgTuTien(d.dichVu, docSo(giaTri) ?? Number.NaN)) }
   }
   if (o === 'kg') {
@@ -75,16 +82,16 @@ export function doiDong(d: DongTien, o: 'kg' | 'soLuong' | 'tien', giaTri: strin
     if (!d.tienTuDien) return moi
     return { ...moi, tien: hienSo(goiYTienTuKg(d.dichVu, docKg(giaTri) ?? Number.NaN)) }
   }
-  const moi = { ...d, soLuong: giaTri }
+  const moi = { ...d, soLuong: giaTri, luongTuDien: giaTri.trim() === '' }
   if (!d.tienTuDien) return moi
-  const sl = docSo(giaTri)
-  return { ...moi, tien: sl !== undefined && Number.isInteger(sl) && sl > 0 ? String(sl * d.dichVu.donGia) : '' }
+  const sl = docKg(giaTri)
+  return { ...moi, tien: laSoLuong(sl) ? String(Math.round(sl * d.dichVu.donGia)) : '' }
 }
 
 export function dongNhanTuMoTa(moTa: string, bangGia: DichVu[]): DongNhan[] {
   return tachMoTa(moTa, bangGia).dong.map((d) => ({
     dichVu: d.dichVu,
-    soLuong: d.soLuong === undefined ? '' : String(d.soLuong),
+    soLuong: hienSo(d.soLuong),
   }))
 }
 
@@ -103,7 +110,7 @@ export function formTienTuPhieu(p: Phieu, bangGia: DichVu[]): FormTien {
         const tien =
           d.tien ??
           (d.soLuong !== undefined
-            ? d.soLuong * d.dichVu.donGia
+            ? Math.round(d.soLuong * d.dichVu.donGia)
             : goiYTienTuKg(d.dichVu, d.kg ?? Number.NaN))
         const kg = d.kg ?? (d.dichVu.kieu === 'kg' ? goiYKgTuTien(d.dichVu, tien ?? Number.NaN) : undefined)
         return {
@@ -113,6 +120,7 @@ export function formTienTuPhieu(p: Phieu, bangGia: DichVu[]): FormTien {
           soLuong: hienSo(d.soLuong),
           tien: hienSo(tien),
           kgTuDien: false,
+          luongTuDien: false,
           tienTuDien: false,
         }
       })
@@ -137,7 +145,7 @@ export function tinhFormTien(f: FormTien): KetQuaFormTien {
       f.dong.map((d) => ({
         dichVu: d.dichVu,
         kg: docKg(d.kg),
-        soLuong: docSo(d.soLuong),
+        soLuong: docKg(d.soLuong),
         tien: docSo(d.tien),
       })),
     )
