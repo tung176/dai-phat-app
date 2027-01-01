@@ -1,3 +1,4 @@
+import { OTien } from './o-tien.tsx'
 import type { DichVu } from '../core/bang-gia.ts'
 import { kgSuyRa } from '../core/phieu-nhap.ts'
 import { OTimDichVu } from './chon-dich-vu.tsx'
@@ -68,7 +69,7 @@ export function TheDichVu(props: {
             {tienSo !== undefined && (
               <label>
                 Thành tiền (đ)
-                <input inputMode="numeric" value={d.tien} onChange={(e) => doiDong(i, { tien: e.target.value })} />
+                <OTien value={d.tien} onDoi={(v) => doiDong(i, { tien: v })} />
               </label>
             )}
             <NutDong nhan={`Bỏ món ${d.chu || i + 1}`} onDong={() => onDoi({ ...the, dong: the.dong.filter((_, j) => j !== i) })} />

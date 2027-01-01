@@ -31,6 +31,8 @@ export interface HanhDongPhieu {
 export function DongPhieu(props: {
   phieu: Phieu
   hanhDong: HanhDongPhieu
+  /** Số thứ tự trong danh sách đang lọc (màn Phiếu). */
+  stt?: number
   /** Chỉ màn Đồ chưa lấy truyền: cột "Ngày trả" đổi thành số ngày tồn, kèm cờ quá ngưỡng cảnh báo. */
   ton?: { soNgay: number; quaNguong: boolean }
 }) {
@@ -50,6 +52,7 @@ export function DongPhieu(props: {
 
   return (
     <li className={`phieu nhan-${p.trangThai}${props.ton?.quaNguong ? ' qua-nguong' : ''}`}>
+      {props.stt !== undefined && <span className="o-stt">{props.stt}</span>}
       <div className="dau">
         <strong>{p.khach.tenHienThi}</strong>
         <span className="nhom-nhan">

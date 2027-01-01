@@ -185,3 +185,13 @@ label.hang input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; fl
   .mds-cot .phieu .thao-tac { grid-column: 6; grid-row: 1; }
   .mds-cot .phieu .o-thay-the { grid-row: 2; }
 }
+
+/* Màn Phiếu: thêm cột số thứ tự ở đầu. */
+.o-stt { color: #52606d; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (min-width: 761px) {
+  .tieu-de-cot.co-stt, .mds.mds-cot.co-stt .phieu { grid-template-columns: 36px minmax(130px, 1fr) minmax(150px, 1.6fr) 106px 112px 90px; }
+}
+@container (min-width: 1400px) {
+  .tieu-de-cot.co-stt, .mds.mds-cot.co-stt .phieu { grid-template-columns: 36px minmax(130px, 1fr) minmax(150px, 1.4fr) 106px 112px 90px 612px; }
+  .mds-cot.co-stt .phieu .thao-tac { grid-column: 7; }
+}

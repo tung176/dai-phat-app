@@ -51,7 +51,8 @@ export function TieuDeCot(props: {
     )
   }
   return (
-    <div className="tieu-de-cot">
+    <div className={props.boLoc ? 'tieu-de-cot co-stt' : 'tieu-de-cot'}>
+      {props.boLoc && <span className="td-chu">STT</span>}
       <span className="td-chu">Khách</span>
       <span className="td-chu">Dịch vụ</span>
       {cotNgay('ngayNhan', 'Ngày nhận', 'o-ngay-nhan')}

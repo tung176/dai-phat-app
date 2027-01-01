@@ -1,3 +1,4 @@
+import { OTien } from './o-tien.tsx'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
@@ -61,6 +62,8 @@ function O(props: {
   rong?: boolean
   /** Ô ngày dd/mm/yyyy: chọn theo từng cụm. */
   ngay?: boolean
+  /** Ô tiền: gõ tắt theo nghìn. */
+  tien?: boolean
 }) {
   const [nhap, setNhap] = useState(props.gia)
   const [dangSua, setDangSua] = useState(false)
@@ -84,7 +87,13 @@ function O(props: {
   return (
     <label className={props.rong ? 'nl-rong' : undefined}>
       <span className="nl-nhan">{props.nhan}</span>
-      {props.ngay ? <ONgay {...chung} onDoi={doi} /> : <input {...chung} onChange={(e) => doi(e.target.value)} />}
+      {props.ngay ? (
+        <ONgay {...chung} onDoi={doi} />
+      ) : props.tien ? (
+        <OTien {...chung} onDoi={doi} />
+      ) : (
+        <input {...chung} onChange={(e) => doi(e.target.value)} />
+      )}
     </label>
   )
 }
@@ -122,7 +131,7 @@ function DongBang(props: {
         nhan="Tiền (đ)"
         gia={d.tien === undefined ? '' : String(d.tien)}
         vang={vang('tien')}
-        inputMode="numeric"
+        tien
         doc={(v) => v.trim() === '' || /^[\d.\s]+$/.test(v)}
         onDoi={(v) => {
           const so = Number(v.replace(/[.\s]/g, ''))

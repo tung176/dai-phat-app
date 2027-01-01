@@ -94,7 +94,7 @@ export function ManPhieu(props: {
       >
         {moForm ? '×' : '+'}
       </button>
-      <section className="mds mds-cot" aria-label="Danh sách phiếu">
+      <section className="mds mds-cot co-stt" aria-label="Danh sách phiếu">
         <KhungDinh moc={[loc, sap.cot, sap.moiTruoc, boLoc.tuKhoa, boLoc.tuNgay, boLoc.denNgay, boLoc.traTu, boLoc.traDen].join('|')}>
           <div className="mds-dau">
             <h2>Danh sách phiếu</h2>
@@ -119,8 +119,8 @@ export function ManPhieu(props: {
           <p>{props.phieus.length === 0 ? 'Chưa có phiếu nào.' : 'Không có phiếu nào khớp.'}</p>
         ) : (
           <ul className="ds">
-            {kq.hien.slice(t.tu, t.den).map((p) => (
-              <DongPhieu key={p.id} phieu={p} hanhDong={props.hanhDong} />
+            {kq.hien.slice(t.tu, t.den).map((p, i) => (
+              <DongPhieu key={p.id} phieu={p} hanhDong={props.hanhDong} stt={t.tu + i + 1} />
             ))}
           </ul>
         )}

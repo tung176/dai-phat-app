@@ -1,0 +1,2 @@
+.otn { position: relative; display: grid; min-width: 0; }
+.khung .otn .otn-goi-y { position: absolute; top: calc(100% + 2px); right: 0; z-index: 11; margin: 0; padding: 4px 10px; min-height: 32px; white-space: nowrap; background: #fff; color: #174aa8; border: 1px solid #1f5fd6; border-radius: 6px; box-shadow: 0 6px 16px rgba(0, 0, 0, .16); font-size: .9rem; font-weight: 700; }

@@ -1,3 +1,4 @@
+import { OTien } from './o-tien.tsx'
 import { useContext, useState } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { goiYTienTuKg } from '../core/dong-nhan-do.ts'
@@ -148,12 +149,7 @@ export function BangDongTien(props: { bangGia: DichVu[]; form: FormTien; onDoi: 
             </label>
             <label>
               Thành tiền (đ)
-              <input
-                aria-label={`Thành tiền ${ten}`}
-                inputMode="numeric"
-                value={d.tien}
-                onChange={(e) => doiMot(i, doiDong(d, 'tien', e.target.value))}
-              />
+              <OTien aria-label={`Thành tiền ${ten}`} value={d.tien} onDoi={(v) => doiMot(i, doiDong(d, 'tien', v))} />
             </label>
             <button
               type="button"
@@ -175,12 +171,11 @@ export function BangDongTien(props: { bangGia: DichVu[]; form: FormTien; onDoi: 
 
       {form.phuThu.map((p, i) => (
         <div className="phu-thu" key={i}>
-          <input
+          <OTien
             aria-label={`Số tiền phụ thu ${i + 1}`}
             value={p.soTien}
-            inputMode="numeric"
             placeholder="Phụ thu (đ)"
-            onChange={(e) => doiPhuThu(i, { soTien: e.target.value })}
+            onDoi={(v) => doiPhuThu(i, { soTien: v })}
           />
           <input
             aria-label={`Ghi chú phụ thu ${i + 1}`}
@@ -217,13 +212,22 @@ export function BangDongTien(props: { bangGia: DichVu[]; form: FormTien; onDoi: 
         </select>
         {form.loaiGiam && (
           <>
-            <input
-              aria-label="Giá trị giảm giá"
-              value={form.giaTriGiam}
-              inputMode="decimal"
-              placeholder={form.loaiGiam === 'tien' ? 'Số tiền (đ)' : 'Phần trăm (%)'}
-              onChange={(e) => onDoi({ ...form, giaTriGiam: e.target.value })}
-            />
+            {form.loaiGiam === 'tien' ? (
+              <OTien
+                aria-label="Giá trị giảm giá"
+                value={form.giaTriGiam}
+                placeholder="Số tiền (đ)"
+                onDoi={(v) => onDoi({ ...form, giaTriGiam: v })}
+              />
+            ) : (
+              <input
+                aria-label="Giá trị giảm giá"
+                value={form.giaTriGiam}
+                inputMode="decimal"
+                placeholder="Phần trăm (%)"
+                onChange={(e) => onDoi({ ...form, giaTriGiam: e.target.value })}
+              />
+            )}
             <input
               aria-label="Lý do giảm giá"
               value={form.lyDoGiam}
