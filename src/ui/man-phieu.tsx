@@ -113,7 +113,7 @@ export function ManPhieu(props: {
               </button>
             ))}
           </nav>
-          {props.phieus.length > 0 && <TieuDeCot sap={sap} onBam={doiSap} boLoc={boLoc} />}
+          {props.phieus.length > 0 && <TieuDeCot sap={sap} onBam={doiSap} boLoc={boLoc} tong={kq.tongTien} />}
         </KhungDinh>
         {kq.tong === 0 ? (
           <p>{props.phieus.length === 0 ? 'Chưa có phiếu nào.' : 'Không có phiếu nào khớp.'}</p>

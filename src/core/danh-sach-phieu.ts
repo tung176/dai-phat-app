@@ -141,6 +141,8 @@ export interface KetQuaDanhSach {
   /** Số phiếu khớp bộ lọc (kể cả phần chưa dựng). */
   tong: number
   conLai: number
+  /** Cộng tiền mọi phiếu khớp bộ lọc; phiếu chưa có tiền không cộng. */
+  tongTien: number
   /** Số phiếu theo từng nhãn, tính trên phiếu khớp từ khóa và ngày (không phụ thuộc nhãn đang chọn). */
   dem: Record<LocPhieu, number>
 }
@@ -201,7 +203,7 @@ export function xemDanhSachPhieu(phieus: Phieu[], dk: DieuKienXem): KetQuaDanhSa
     if (thuoc) khop.push(p)
   }
   khop.sort(soSanhTheo(dk.sap ?? sapMacDinh(dk.loc)))
-  return { hien: khop.slice(0, dk.soDong), tong: khop.length, conLai: Math.max(0, khop.length - dk.soDong), dem }
+  return { hien: khop.slice(0, dk.soDong), tong: khop.length, conLai: Math.max(0, khop.length - dk.soDong), dem, tongTien: khop.reduce((t, p) => t + (p.tongTien ?? 0), 0) }
 }
 
 /** Nhãn lọc của màn Đồ chưa lấy. "Quá hạn" gồm cả phiếu chưa tính tiền lẫn chờ trả khách. */

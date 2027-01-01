@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timPhieu } from './danh-sach-phieu.ts'
+import { timPhieu, xemDanhSachPhieu } from './danh-sach-phieu.ts'
 import { khoangNhanh } from './khoang-ngay.ts'
 import type { Phieu } from './types.ts'
 
@@ -25,5 +25,16 @@ describe('lọc theo ngày trả', () => {
     const ds = [p('1', '2030-01-02'), p('2', '2030-01-05'), p('3', '2030-01-06'), p('4')]
     expect(timPhieu(ds, { traTu: '2030-01-02', traDen: '2030-01-05' }).map((x) => x.id)).toEqual(['1', '2'])
     expect(timPhieu(ds, {}).length).toBe(4)
+  })
+})
+
+describe('tổng tiền của danh sách đang lọc', () => {
+  const p = (id: string, nhan: string, tongTien?: number) => ({ id, ngayNhan: '2030-01-01', nhan, tongTien, khach: { ten: 'A', tenHienThi: 'A' }, moTa: '' }) as unknown as Phieu
+  const ds = [p('1', 'Đã trả', 50000), p('2', 'Chờ trả khách', 70000), p('3', 'Chưa tính tiền'), p('4', 'Đã hủy', 90000)]
+
+  it('cộng mọi phiếu đã chốt tiền trong danh sách, kể cả phần chưa dựng', () => {
+    expect(xemDanhSachPhieu(ds, { loc: 'Tất cả', soDong: 1 }).tongTien).toBe(120000)
+    expect(xemDanhSachPhieu(ds, { loc: 'Còn việc', soDong: 50 }).tongTien).toBe(70000)
+    expect(xemDanhSachPhieu(ds, { loc: 'Đã hủy', soDong: 50 }).tongTien).toBe(90000)
   })
 })

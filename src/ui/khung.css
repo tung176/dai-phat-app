@@ -195,3 +195,7 @@ label.hang input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; fl
   .tieu-de-cot.co-stt, .mds.mds-cot.co-stt .phieu { grid-template-columns: 36px minmax(130px, 1fr) minmax(150px, 1.4fr) 106px 112px 90px 612px; }
   .mds-cot.co-stt .phieu .thao-tac { grid-column: 7; }
 }
+
+/* Tổng tiền đang lọc, nằm trên cột Số tiền. */
+.td-tong { display: grid; justify-items: end; justify-self: end; white-space: nowrap; }
+.td-tong .tong { color: #174aa8; font-size: 1rem; font-weight: 700; }

@@ -1,6 +1,7 @@
 import type { CotSap, SapXep } from '../core/danh-sach-phieu.ts'
 import type { BoLoc } from './dung-bo-loc.ts'
 import { LocCot } from './loc-cot.tsx'
+import { hienTien } from './dinh-dang.ts'
 
 /**
  * Hàng tiêu đề dùng chung của danh sách phiếu; bấm cột có mũi tên để sắp xếp.
@@ -12,6 +13,8 @@ export function TieuDeCot(props: {
   chuaLay?: boolean
   /** Có thì hai cột ngày mở khung sắp xếp và lọc. */
   boLoc?: BoLoc
+  /** Tổng tiền của danh sách đang lọc (màn Phiếu). */
+  tong?: number
 }) {
   function cotNgay(cot: 'ngayNhan' | 'ngayTra', ten: string, lop: string) {
     const boLoc = props.boLoc
@@ -57,7 +60,14 @@ export function TieuDeCot(props: {
       <span className="td-chu">Dịch vụ</span>
       {cotNgay('ngayNhan', 'Ngày nhận', 'o-ngay-nhan')}
       {props.chuaLay ? <span className="td-chu o-ngay-tra">Tồn</span> : cotNgay('ngayTra', 'Ngày trả', 'o-ngay-tra')}
-      {props.chuaLay ? nut('tongTien', 'Số tiền', 'o-tien') : <span className="td-chu o-tien">Số tiền</span>}
+      {props.chuaLay ? nut('tongTien', 'Số tiền', 'o-tien') : props.tong === undefined ? (
+        <span className="td-chu o-tien">Số tiền</span>
+      ) : (
+        <span className="o-tien td-tong">
+          <span className="tong">Tổng {hienTien(props.tong)}</span>
+          <span className="td-chu">Số tiền</span>
+        </span>
+      )}
       <span className="td-chu td-thao-tac">Thao tác</span>
     </div>
   )
