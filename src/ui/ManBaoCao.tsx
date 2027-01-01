@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { baoCaoKy, khoangCuaThang } from '../core/bao-cao.ts'
 import { cacNamBaoCao, chuaThuTheoKy, khoangCuaNam } from '../core/bao-cao-nam.ts'
 import type { Phieu } from '../core/types.ts'
+import { DichVuTheoNam, TopDichVuThang } from './bao-cao-dich-vu.tsx'
 import { BaoCaoTheoNam } from './bao-cao-nam.tsx'
 import { hienNgay, hienTien } from './dinh-dang.ts'
 import './bao-cao.css'
@@ -93,7 +94,10 @@ export default function ManBaoCao(props: { phieus: Phieu[]; homNay: string }) {
       </div>
 
       {kieu === 'nam' ? (
-        <BaoCaoTheoNam phieus={props.phieus} nam={nam} homNay={props.homNay} />
+        <>
+          <BaoCaoTheoNam phieus={props.phieus} nam={nam} homNay={props.homNay} />
+          <DichVuTheoNam phieus={props.phieus} nam={nam} homNay={props.homNay} />
+        </>
       ) : (
         <>
           <h3>Từng ngày trong tháng</h3>
@@ -126,36 +130,7 @@ export default function ManBaoCao(props: { phieus: Phieu[]; homNay: string }) {
             </div>
           )}
 
-          <h3>Top dịch vụ</h3>
-          {bc.topDichVu.length === 0 ? (
-            <p>Chưa có phiếu nào có dòng dịch vụ trong kỳ này.</p>
-          ) : (
-            <div className="bc-cuon">
-              <table className="bc-bang">
-                <thead>
-                  <tr>
-                    <th>Dịch vụ</th>
-                    <th>Phiếu</th>
-                    <th>Doanh thu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bc.topDichVu.map((d) => (
-                    <tr key={d.ma}>
-                      <td>{d.ten}</td>
-                      <td>{d.soPhieu}</td>
-                      <td>{hienTien(d.doanhThu)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <p className="bc-ghi-chu">
-            Top dịch vụ chỉ tính {bc.phieuCoDongDichVu.soPhieu} phiếu có dòng dịch vụ (
-            {hienTien(bc.phieuCoDongDichVu.tongTien)}). {bc.phieuChiCoTongTien.soPhieu} phiếu chỉ có tổng tiền (
-            {hienTien(bc.phieuChiCoTongTien.tongTien)}) vẫn nằm trong tổng thu nhưng không có trong top này.
-          </p>
+          <TopDichVuThang phieus={props.phieus} thang={thang} chuaHet={thang === thangNay} />
         </>
       )}
     </section>
