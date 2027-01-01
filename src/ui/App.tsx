@@ -213,7 +213,7 @@ export default function App() {
         )}
         {man === 'do-chua-lay' && <ManDoChuaLay phieus={ds} homNay={homNayIso()} hanhDong={hanhDong} />}
         {man === 'khach' && <ManHinhKhach khach={he.khach} phieus={ds} onDoi={doiDs} />}
-        {man === 'bao-cao' && <ManBaoCao phieus={ds} homNay={homNayIso()} />}
+        {man === 'bao-cao' && <ManBaoCao phieus={ds} bangGia={bangGia} homNay={homNayIso()} />}
         {man === 'nhap-lo' && <ManNhapLo nhapLo={he.nhapLo} bangGia={bangGia} onDoi={docLai} />}
         {man === 'nhap-lich-su' && <ManNhapLichSu nhapLichSu={he.nhapLichSu} bangGia={bangGia} onDoi={doiDs} />}
         {man === 'nhom-khach' && (

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { baoCaoKy, khoangCuaThang } from '../core/bao-cao.ts'
 import { cacNamBaoCao, chuaThuTheoKy, khoangCuaNam } from '../core/bao-cao-nam.ts'
+import type { DichVu } from '../core/bang-gia.ts'
 import type { Phieu } from '../core/types.ts'
 import { DichVuTheoNam, TopDichVuThang } from './bao-cao-dich-vu.tsx'
 import { BaoCaoTheoNam } from './bao-cao-nam.tsx'
@@ -15,7 +16,7 @@ function dichThang(thang: string, buoc: number): string {
 }
 
 /** Báo cáo theo tháng hoặc theo năm. `homNay` dạng ISO, truyền vào để dễ kiểm thử. */
-export default function ManBaoCao(props: { phieus: Phieu[]; homNay: string }) {
+export default function ManBaoCao(props: { phieus: Phieu[]; bangGia: DichVu[]; homNay: string }) {
   const thangNay = props.homNay.slice(0, 7)
   const [kieu, setKieu] = useState<KieuKy>('thang')
   const [thang, setThang] = useState(thangNay)
@@ -96,7 +97,7 @@ export default function ManBaoCao(props: { phieus: Phieu[]; homNay: string }) {
       {kieu === 'nam' ? (
         <>
           <BaoCaoTheoNam phieus={props.phieus} nam={nam} homNay={props.homNay} />
-          <DichVuTheoNam phieus={props.phieus} nam={nam} homNay={props.homNay} />
+          <DichVuTheoNam phieus={props.phieus} bangGia={props.bangGia} nam={nam} homNay={props.homNay} />
         </>
       ) : (
         <>
@@ -130,7 +131,7 @@ export default function ManBaoCao(props: { phieus: Phieu[]; homNay: string }) {
             </div>
           )}
 
-          <TopDichVuThang phieus={props.phieus} thang={thang} chuaHet={thang === thangNay} />
+          <TopDichVuThang phieus={props.phieus} bangGia={props.bangGia} thang={thang} chuaHet={thang === thangNay} />
         </>
       )}
     </section>

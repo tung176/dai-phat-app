@@ -1,4 +1,5 @@
-import { baoCaoKy, khoangCuaThang, type Khoang } from './bao-cao.ts'
+import type { DichVu } from './bang-gia.ts'
+import { khoangCuaThang, type Khoang } from './bao-cao.ts'
 import { tinhChiTiet, tronMotSoLe, type DongDaTinh } from './tinh-tien.ts'
 import type { NgayIso, Phieu } from './types.ts'
 
@@ -24,37 +25,65 @@ export interface ThongKeDichVu {
   chuaPhan: { soPhieu: number; tongTien: number }
 }
 
-function cacDong(p: Phieu): DongDaTinh[] {
-  if (!p.chiTietTien || p.chiTietTien.dong.length === 0) return []
-  try {
-    return tinhChiTiet(p.chiTietTien).dong
-  } catch {
-    return []
+interface Dong {
+  dichVu: DichVu
+  tien: number
+  /** Số kg hoặc số cái; undefined khi dòng theo cân chỉ có tiền. */
+  so: number | undefined
+}
+
+const tuDaTinh = (d: DongDaTinh): Dong => ({
+  dichVu: d.dichVu,
+  tien: d.tien,
+  so: d.dichVu.kieu === 'kg' ? (d.nguonKg === 'ghi-that' ? d.kg : undefined) : d.soLuong,
+})
+
+/**
+ * Dòng dịch vụ của phiếu: chi tiết nhập trong app; phiếu chuyển từ KiotViet chưa sửa thì đọc dòng hàng gốc
+ * (chỉ đọc, không ghi lại), lấy tên và đơn vị theo Bảng giá. Mã không còn trong Bảng giá thì bỏ dòng đó.
+ */
+function cacDong(p: Phieu, theoMa: Map<string, DichVu>): Dong[] {
+  if (p.chiTietTien && p.chiTietTien.dong.length > 0) {
+    try {
+      return tinhChiTiet(p.chiTietTien).dong.map(tuDaTinh)
+    } catch {
+      return []
+    }
   }
+  return (p.dongCu ?? []).flatMap((d) => {
+    const dichVu = theoMa.get(d.maHang)
+    return dichVu ? [{ dichVu, tien: d.thanhTien, so: d.soLuong }] : []
+  })
 }
 
 /** Cùng cách chọn phiếu với `baoCaoKy`: đã trả, chưa xóa, theo ngày trả. Không tự ước số kg từ tiền. */
-export function thongKeDichVu(phieus: Phieu[], khoang: Khoang): ThongKeDichVu {
+export function thongKeDichVu(phieus: Phieu[], khoang: Khoang, bangGia: DichVu[] = []): ThongKeDichVu {
   const theo = new Map<string, DichVuKy>()
+  const theoMa = new Map(bangGia.map((d) => [d.ma, d]))
+  const chuaPhan = { soPhieu: 0, tongTien: 0 }
   for (const p of phieus) {
     if (p.daXoa || p.nhan !== 'Đã trả' || p.tongTien === undefined) continue
     if (p.ngayTra === undefined || p.ngayTra < khoang.tuNgay || p.ngayTra > khoang.denNgay) continue
     const daDem = new Set<string>()
-    for (const d of cacDong(p)) {
+    const dong = cacDong(p, theoMa)
+    if (dong.length === 0) {
+      chuaPhan.soPhieu += 1
+      chuaPhan.tongTien += p.tongTien
+    }
+    for (const d of dong) {
       const { ma, ten, kieu } = d.dichVu
       const r = theo.get(ma) ?? { ma, ten, kieu, soPhieu: 0, doanhThu: 0, soLuong: 0, thieuSoLuong: 0 }
       r.doanhThu += d.tien
       if (!daDem.has(ma)) r.soPhieu += 1
       daDem.add(ma)
-      const so = kieu === 'kg' ? (d.nguonKg === 'ghi-that' ? d.kg : undefined) : d.soLuong
-      if (so === undefined) r.thieuSoLuong += 1
-      else r.soLuong = tronMotSoLe(r.soLuong + so)
+      if (d.so === undefined) r.thieuSoLuong += 1
+      else r.soLuong = tronMotSoLe(r.soLuong + d.so)
       theo.set(ma, r)
     }
   }
   return {
     dichVu: [...theo.values()].sort((a, b) => b.doanhThu - a.doanhThu || a.ten.localeCompare(b.ten)),
-    chuaPhan: baoCaoKy(phieus, khoang).phieuChiCoTongTien,
+    chuaPhan,
   }
 }
 
@@ -73,11 +102,12 @@ export interface DichVuNam {
   thang: ThangDichVu[]
 }
 
-export function dichVuTheoNam(phieus: Phieu[], nam: number, homNay: NgayIso): DichVuNam {
-  const top = thongKeDichVu(phieus, { tuNgay: `${nam}-01-01`, denNgay: `${nam}-12-31` }).dichVu.slice(0, SO_TOP)
+export function dichVuTheoNam(phieus: Phieu[], nam: number, homNay: NgayIso, bangGia: DichVu[] = []): DichVuNam {
+  const ca = { tuNgay: `${nam}-01-01`, denNgay: `${nam}-12-31` }
+  const top = thongKeDichVu(phieus, ca, bangGia).dichVu.slice(0, SO_TOP)
   const thang = Array.from({ length: 12 }, (_, i) => {
     const ma = `${nam}-${String(i + 1).padStart(2, '0')}`
-    const ds = thongKeDichVu(phieus, khoangCuaThang(ma)).dichVu
+    const ds = thongKeDichVu(phieus, khoangCuaThang(ma), bangGia).dichVu
     const cua = top.map((t) => ds.find((d) => d.ma === t.ma))
     const khac = ds.filter((d) => !top.some((t) => t.ma === d.ma)).reduce((s, d) => s + d.doanhThu, 0)
     return {

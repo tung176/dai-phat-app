@@ -39,3 +39,25 @@ describe('thống kê dịch vụ', () => {
     expect(kq.thang.map((t) => t.chuaToi).filter(Boolean)).toHaveLength(10)
   })
 })
+
+describe('phiếu chuyển từ KiotViet', () => {
+  const kv = (dongCu: unknown[], them: object = {}) =>
+    ({ id: 'kv', nhan: 'Đã trả', ngayNhan: '2030-03-01', ngayTra: '2030-03-02', tongTien: 90000, dongCu, ...them }) as unknown as Phieu
+  const thang = { tuNgay: '2030-03-01', denNgay: '2030-03-31' }
+  const dong = [{ maHang: 'can', soLuong: 3.2, donGia: 20000, thanhTien: 64000 }]
+
+  it('đọc dòng hàng gốc, đơn vị theo Bảng giá', () => {
+    const kq = thongKeDichVu([kv(dong)], thang, [can, cai])
+    expect(kq.dichVu.map((d) => [d.ma, d.kieu, d.doanhThu, d.soLuong])).toEqual([['can', 'kg', 64000, 3.2]])
+    expect(kq.chuaPhan.soPhieu).toBe(0)
+  })
+
+  it('mã không có trong Bảng giá thì phiếu là chưa phân dịch vụ', () => {
+    expect(thongKeDichVu([kv(dong)], thang, [cai]).chuaPhan).toEqual({ soPhieu: 1, tongTien: 90000 })
+  })
+
+  it('phiếu đã sửa trong app thì lấy theo bản sửa', () => {
+    const sua = kv(dong, { chiTietTien: { dong: [{ dichVu: cai, soLuong: 1 }] } })
+    expect(thongKeDichVu([sua], thang, [can, cai]).dichVu.map((d) => d.ma)).toEqual(['cai'])
+  })
+})

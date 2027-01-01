@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { SO_TOP, dichVuTheoNam, thongKeDichVu, type DichVuKy } from '../core/bao-cao-dich-vu.ts'
+import type { DichVu } from '../core/bang-gia.ts'
 import { khoangCuaThang } from '../core/bao-cao.ts'
 import type { Phieu } from '../core/types.ts'
 import { hienTien } from './dinh-dang.ts'
@@ -22,11 +23,14 @@ function SoVoi({ nay, truoc }: { nay: number; truoc: number | undefined }) {
   )
 }
 
-export function TopDichVuThang(props: { phieus: Phieu[]; thang: string; chuaHet: boolean }) {
-  const kq = useMemo(() => thongKeDichVu(props.phieus, khoangCuaThang(props.thang)), [props.phieus, props.thang])
+export function TopDichVuThang(props: { phieus: Phieu[]; bangGia: DichVu[]; thang: string; chuaHet: boolean }) {
+  const kq = useMemo(
+    () => thongKeDichVu(props.phieus, khoangCuaThang(props.thang), props.bangGia),
+    [props.phieus, props.thang, props.bangGia],
+  )
   const truoc = useMemo(
-    () => thongKeDichVu(props.phieus, khoangCuaThang(thangTruoc(props.thang))),
-    [props.phieus, props.thang],
+    () => thongKeDichVu(props.phieus, khoangCuaThang(thangTruoc(props.thang)), props.bangGia),
+    [props.phieus, props.thang, props.bangGia],
   )
   const top = kq.dichVu.slice(0, SO_TOP)
   const con = kq.dichVu.slice(SO_TOP)
@@ -77,8 +81,11 @@ const DAY = 24
 const DINH = 22
 const BUOC = RONG / 12
 
-export function DichVuTheoNam(props: { phieus: Phieu[]; nam: number; homNay: string }) {
-  const kq = useMemo(() => dichVuTheoNam(props.phieus, props.nam, props.homNay), [props.phieus, props.nam, props.homNay])
+export function DichVuTheoNam(props: { phieus: Phieu[]; bangGia: DichVu[]; nam: number; homNay: string }) {
+  const kq = useMemo(
+    () => dichVuTheoNam(props.phieus, props.nam, props.homNay, props.bangGia),
+    [props.phieus, props.nam, props.homNay, props.bangGia],
+  )
   const [chon, setChon] = useState<number>()
   const ten = [...kq.top.map((d) => d.ten), 'Khác']
   // Đổi năm có thể làm mất mục đang chọn.
