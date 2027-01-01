@@ -60,6 +60,9 @@ export interface DieuKienTim {
   /** Ngày nhận, gồm cả hai đầu. */
   tuNgay?: NgayIso
   denNgay?: NgayIso
+  /** Ngày trả, gồm cả hai đầu; có lọc thì phiếu chưa trả không khớp. */
+  traTu?: NgayIso
+  traDen?: NgayIso
 }
 
 function chuanHoa(s: string): string {
@@ -89,6 +92,9 @@ function chuoiTim(p: Phieu): string {
 function khopDieuKien(p: Phieu, tu: string, dk: DieuKienTim): boolean {
   if (dk.tuNgay && p.ngayNhan < dk.tuNgay) return false
   if (dk.denNgay && p.ngayNhan > dk.denNgay) return false
+  if ((dk.traTu || dk.traDen) && !p.ngayTra) return false
+  if (dk.traTu && p.ngayTra! < dk.traTu) return false
+  if (dk.traDen && p.ngayTra! > dk.traDen) return false
   return tu === '' || chuoiTim(p).includes(tu)
 }
 
@@ -187,10 +193,12 @@ export function xemDanhSachPhieu(phieus: Phieu[], dk: DieuKienXem): KetQuaDanhSa
   const khop: Phieu[] = []
   for (const p of phieus) {
     if (!khopDieuKien(p, tu, dk)) continue
-    dem['Tất cả'] += 1
+    // Phiếu đã hủy chỉ nằm ở nhãn riêng.
+    if (p.nhan !== 'Đã hủy') dem['Tất cả'] += 1
     dem[p.nhan] += 1
     if (conViec(p)) dem['Còn việc'] += 1
-    if (dk.loc === 'Tất cả' || (dk.loc === 'Còn việc' ? conViec(p) : p.nhan === dk.loc)) khop.push(p)
+    const thuoc = dk.loc === 'Tất cả' ? p.nhan !== 'Đã hủy' : dk.loc === 'Còn việc' ? conViec(p) : p.nhan === dk.loc
+    if (thuoc) khop.push(p)
   }
   khop.sort(soSanhTheo(dk.sap ?? sapMacDinh(dk.loc)))
   return { hien: khop.slice(0, dk.soDong), tong: khop.length, conLai: Math.max(0, khop.length - dk.soDong), dem }

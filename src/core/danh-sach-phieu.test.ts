@@ -171,13 +171,23 @@ describe('xem danh sách phiếu: lọc, đếm, dựng dần (dữ liệu giả
     const a = xemDanhSachPhieu(ds, { loc: 'Còn việc', soDong: 50 })
     const b = xemDanhSachPhieu(ds, { loc: 'Đã hủy', soDong: 10 })
     for (const kq of [a, b]) {
-      expect(kq.dem['Tất cả']).toBe(ds.length)
+      expect(kq.dem['Tất cả']).toBe(ds.length - dem(ds, 'Đã hủy'))
       expect(kq.dem['Chưa tính tiền']).toBe(dem(ds, 'Chưa tính tiền'))
       expect(kq.dem['Chờ trả khách']).toBe(dem(ds, 'Chờ trả khách'))
       expect(kq.dem['Đã trả']).toBe(dem(ds, 'Đã trả'))
       expect(kq.dem['Đã hủy']).toBe(dem(ds, 'Đã hủy'))
       expect(kq.dem['Còn việc']).toBe(dem(ds, 'Chưa tính tiền') + dem(ds, 'Chờ trả khách'))
     }
+  })
+
+  it('phiếu đã hủy chỉ nằm ở nhãn Đã hủy, không nằm trong Tất cả', async () => {
+    const { phieu } = await taoDuLieuGia()
+    const ds = await phieu.danhSach()
+    const huy = { ...ds[0]!, id: 'gia-da-huy', nhan: 'Đã hủy' as const }
+    const tatCa = xemDanhSachPhieu([ds[1]!, huy], { loc: 'Tất cả', soDong: 50 })
+    expect(tatCa.hien.map((p) => p.id)).toEqual([ds[1]!.id])
+    expect(tatCa.dem['Tất cả']).toBe(1)
+    expect(xemDanhSachPhieu([ds[1]!, huy], { loc: 'Đã hủy', soDong: 50 }).hien.map((p) => p.id)).toEqual(['gia-da-huy'])
   })
 
   it('số đếm theo từ khóa và ngày; từ khóa không phân biệt dấu', async () => {
@@ -187,8 +197,8 @@ describe('xem danh sách phiếu: lọc, đếm, dựng dần (dữ liệu giả
     const doc = ds.filter(
       (p) => (p.khach.ten.startsWith('Phương') || p.khach.ten.startsWith('Phượng')) && p.ngayNhan >= '2025-06-01' && p.ngayNhan <= '2025-12-31',
     )
-    expect(kq.tong).toBe(doc.length)
-    expect(kq.dem['Tất cả']).toBe(doc.length)
+    expect(kq.tong).toBe(doc.length - dem(doc, 'Đã hủy'))
+    expect(kq.dem['Tất cả']).toBe(doc.length - dem(doc, 'Đã hủy'))
     expect(kq.dem['Đã trả']).toBe(dem(doc, 'Đã trả'))
   })
 

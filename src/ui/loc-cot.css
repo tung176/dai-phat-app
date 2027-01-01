@@ -1,0 +1,10 @@
+.cot-loc { position: relative; justify-self: start; }
+.tieu-de-cot .cot-loc .nut-cot { display: inline-flex; align-items: center; gap: 4px; }
+.bang-loc { position: absolute; top: calc(100% + 4px); left: -7px; z-index: 12; width: 250px; display: grid; gap: 8px; background: #fff; border: 1px solid #b6bfc8; border-radius: 8px; padding: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: .9rem; font-weight: 400; }
+.khung .bang-loc > strong { padding-right: 36px; }
+.bang-loc-hang { display: flex; flex-wrap: wrap; gap: 6px; }
+.tieu-de-cot .cot-loc .bang-loc-hang button, .tieu-de-cot .cot-loc .bang-loc .bo-loc { margin: 0; padding: 4px 8px; min-height: 32px; justify-self: start; font-weight: 400; }
+.tieu-de-cot .cot-loc .bang-loc .bo-loc { color: #b42318; }
+.bang-loc input { width: 100%; }
+.bang-loc .loi { margin: 0; }
+@media (max-width: 760px) { .bang-loc { width: 232px; } }

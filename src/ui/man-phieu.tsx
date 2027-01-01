@@ -53,19 +53,19 @@ export function ManPhieu(props: {
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0)
   }, [moForm])
 
-  const { tuKhoa, tuNgay, denNgay } = dieuKienTu(boLoc)
+  const { tuKhoa, tuNgay, denNgay, traTu, traDen } = dieuKienTu(boLoc)
 
   // Lọc, đếm và cắt trong một lượt; chỉ vẽ các dòng của trang đang xem nên gõ tìm kiếm không phải dựng cả nghìn dòng.
   const kq = useMemo(
-    () => xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, loc, soDong, sap }),
-    [props.phieus, tuKhoa, tuNgay, denNgay, loc, soDong, sap],
+    () => xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, traTu, traDen, loc, soDong, sap }),
+    [props.phieus, tuKhoa, tuNgay, denNgay, traTu, traDen, loc, soDong, sap],
   )
   const t = phanTrang.tinh(kq.tong)
   const mucDung = useMemo(() => mucDungKhach(props.phieus), [props.phieus])
 
   /** Xuất đúng những phiếu đang lọc, gồm cả mọi trang. */
   function xuatExcel() {
-    const het = xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, loc, soDong: Number.MAX_SAFE_INTEGER, sap })
+    const het = xemDanhSachPhieu(props.phieus, { tuKhoa, tuNgay, denNgay, traTu, traDen, loc, soDong: Number.MAX_SAFE_INTEGER, sap })
     taiCsv(`phieu-${homNayIso()}.csv`, phieuSangCsv(het.hien))
   }
 
@@ -95,7 +95,7 @@ export function ManPhieu(props: {
         {moForm ? '×' : '+'}
       </button>
       <section className="mds mds-cot" aria-label="Danh sách phiếu">
-        <KhungDinh moc={[loc, sap.cot, sap.moiTruoc, boLoc.tuKhoa, boLoc.tuNgay, boLoc.denNgay].join('|')}>
+        <KhungDinh moc={[loc, sap.cot, sap.moiTruoc, boLoc.tuKhoa, boLoc.tuNgay, boLoc.denNgay, boLoc.traTu, boLoc.traDen].join('|')}>
           <div className="mds-dau">
             <h2>Danh sách phiếu</h2>
             <button type="button" className="phu-nut nut-xuat" disabled={kq.tong === 0} onClick={xuatExcel}>
@@ -105,7 +105,7 @@ export function ManPhieu(props: {
               {moForm ? 'Đóng form' : '+ Nhận đồ'}
             </button>
           </div>
-          <ThanhTim boLoc={boLoc} />
+          <ThanhTim boLoc={boLoc} anNgay />
           <nav className="loc" aria-label="Lọc phiếu">
             {CAC_LOC_PHIEU.map((l) => (
               <button key={l} type="button" aria-pressed={loc === l} onClick={() => doiLoc(l)}>
@@ -113,7 +113,7 @@ export function ManPhieu(props: {
               </button>
             ))}
           </nav>
-          {kq.tong > 0 && <TieuDeCot sap={sap} onBam={doiSap} />}
+          {props.phieus.length > 0 && <TieuDeCot sap={sap} onBam={doiSap} boLoc={boLoc} />}
         </KhungDinh>
         {kq.tong === 0 ? (
           <p>{props.phieus.length === 0 ? 'Chưa có phiếu nào.' : 'Không có phiếu nào khớp.'}</p>

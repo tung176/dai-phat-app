@@ -2,16 +2,16 @@ import { useState } from 'react'
 import type { DieuKienTim } from '../core/danh-sach-phieu.ts'
 import { docNgay } from './dinh-dang.ts'
 
-type TruongLoc = 'tuKhoa' | 'tuNgay' | 'denNgay'
+type TruongLoc = 'tuKhoa' | 'tuNgay' | 'denNgay' | 'traTu' | 'traDen'
 
 export interface BoLoc extends Record<TruongLoc, string> {
   dat: (truong: TruongLoc, giaTri: string) => void
   xoa: () => void
 }
 
-const TRONG: Record<TruongLoc, string> = { tuKhoa: '', tuNgay: '', denNgay: '' }
+const TRONG: Record<TruongLoc, string> = { tuKhoa: '', tuNgay: '', denNgay: '', traTu: '', traDen: '' }
 
-/** Ba ô tìm của một danh sách. `khiDoi` chạy mỗi lần điều kiện đổi (quay về trang đầu). */
+/** Các điều kiện tìm của một danh sách. `khiDoi` chạy mỗi lần điều kiện đổi (quay về trang đầu). */
 export function useBoLoc(khiDoi: () => void): BoLoc {
   const [gia, setGia] = useState(TRONG)
   return {
@@ -33,5 +33,7 @@ export function dieuKienTu(boLoc: BoLoc): DieuKienTim {
     tuKhoa: boLoc.tuKhoa,
     tuNgay: boLoc.tuNgay.trim() ? docNgay(boLoc.tuNgay) : undefined,
     denNgay: boLoc.denNgay.trim() ? docNgay(boLoc.denNgay) : undefined,
+    traTu: boLoc.traTu.trim() ? docNgay(boLoc.traTu) : undefined,
+    traDen: boLoc.traDen.trim() ? docNgay(boLoc.traDen) : undefined,
   }
 }

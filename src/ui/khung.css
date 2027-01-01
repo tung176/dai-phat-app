@@ -57,6 +57,7 @@
 .goi-y p { margin: 0; }
 .form .chon-khach button { grid-column: auto; }
 .mds-tim { grid-template-columns: 2fr 1fr 1fr; }
+.mds-tim.mot-o { grid-template-columns: minmax(0, 1fr); }
 .mds .ds { grid-template-columns: minmax(0, 1fr); }
 .mds { container-type: inline-size; }
 .thao-tac { display: grid; gap: 6px; align-content: start; }

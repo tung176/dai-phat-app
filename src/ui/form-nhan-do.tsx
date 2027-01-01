@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { DichVu } from '../core/bang-gia.ts'
 import { ghepMoTa } from '../core/dong-nhan-do.ts'
 import {
@@ -25,6 +25,14 @@ import { sangDichVuNhan, type DongNhan } from './form-tien.ts'
 import { ONgay } from './o-ngay.tsx'
 
 const TOI_DA_HIEN = 8
+
+/** Từ mỗi ô (data-o) bấm Enter hoặc bấm chuột ra chỗ trống thì sang ô này. */
+const O_KE_TIEP: Record<string, string> = {
+  ten: '[data-o="sdt"]',
+  sdt: '[data-o="ngay"]',
+  'vi-tri': '[data-o="ngay"]',
+  ngay: '[data-o="dich-vu"] input[type="search"]',
+}
 
 /**
  * Nhận đồ: gõ tên (hoặc số điện thoại) để gợi ý khách cũ, bấm mới chọn; không bao giờ tự gán.
@@ -169,6 +177,41 @@ export function FormNhanDo(props: {
     }
   }
 
+  const khungNhap = useRef<HTMLFormElement>(null)
+  /** Đưa con trỏ sang ô kế tiếp của ô `tu`; đóng các gợi ý đang mở. */
+  function sangO(tu: string) {
+    setMoGoiY(false)
+    setMoGoiYSo(false)
+    khungNhap.current?.querySelector<HTMLElement>(O_KE_TIEP[tu]!)?.focus()
+  }
+  const enterSang = (tu: string) => (e: KeyboardEvent<HTMLInputElement>) => {
+    // Bộ gõ tiếng Việt đang ghép chữ thì Enter chỉ để chốt chữ.
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    sangO(tu)
+  }
+
+  // Điền xong rồi bấm chuột ra chỗ trống thì cũng sang ô kế tiếp. Bấm vào nút, ô khác thì như thường.
+  const sangORef = useRef(sangO)
+  useEffect(() => {
+    sangORef.current = sangO
+  })
+  useEffect(() => {
+    const bamNgoai = (e: MouseEvent) => {
+      const o = document.activeElement
+      if (e.button !== 0 || !(o instanceof HTMLInputElement) || !khungNhap.current?.contains(o)) return
+      const tu = o.dataset.o
+      const dich = e.target as HTMLElement
+      // Ô còn trống thì cho rời ô; bấm thanh cuộn hay trong danh sách gợi ý thì bỏ qua.
+      if (!tu || !o.value.trim() || e.offsetX > dich.clientWidth && dich.clientWidth > 0) return
+      if (dich.closest('input, select, textarea, button, a, label, .tim-dv-ds')) return
+      e.preventDefault()
+      sangORef.current(tu)
+    }
+    document.addEventListener('mousedown', bamNgoai)
+    return () => document.removeEventListener('mousedown', bamNgoai)
+  }, [])
+
   return (
     <form
       onSubmit={(e: FormEvent) => {
@@ -177,6 +220,7 @@ export function FormNhanDo(props: {
       }}
       className="form form-nhan-do"
       aria-label="Nhận đồ"
+      ref={khungNhap}
     >
       <h2>Nhận đồ</h2>
 
@@ -192,6 +236,7 @@ export function FormNhanDo(props: {
             Tên khách
             <input
               type="search"
+              data-o="ten"
               value={ten}
               autoComplete="off"
               onFocus={() => setMoGoiY(true)}
@@ -200,8 +245,8 @@ export function FormNhanDo(props: {
               // Viết hoa khi rời ô, không đổi chữ giữa lúc đang gõ tiếng Việt.
               onBlur={() => setTen(vietHoaDau)}
               onKeyDown={(e) => {
-                // Enter không chọn hộ khách và cũng không gửi phiếu từ ô này.
-                if (e.key === 'Enter') e.preventDefault()
+                // Enter không chọn hộ khách và cũng không gửi phiếu: chỉ sang ô số điện thoại.
+                enterSang('ten')(e)
                 if (e.key === 'Escape' && hienGoiY) {
                   e.preventDefault()
                   setMoGoiY(false)
@@ -253,6 +298,7 @@ export function FormNhanDo(props: {
           <label>
             Số điện thoại
             <input
+              data-o="sdt"
               value={sdt}
               inputMode="tel"
               autoComplete="off"
@@ -265,9 +311,9 @@ export function FormNhanDo(props: {
                 setLoiForm('')
               }}
               onKeyDown={(e) => {
-                // Đang mở gợi ý thì Enter không gửi phiếu, Esc chỉ đóng gợi ý.
+                // Enter sang ngày nhận, không gửi phiếu; đang mở gợi ý thì Esc chỉ đóng gợi ý.
+                enterSang('sdt')(e)
                 if (!hienGoiYSo) return
-                if (e.key === 'Enter') e.preventDefault()
                 if (e.key === 'Escape') {
                   e.preventDefault()
                   setMoGoiYSo(false)
@@ -307,16 +353,16 @@ export function FormNhanDo(props: {
         {!chon && (
           <label>
             Ghi chú vị trí (tầng 2, B5...)
-            <input value={viTriMoi} onChange={(e) => setViTriMoi(e.target.value)} />
+            <input data-o="vi-tri" value={viTriMoi} onChange={(e) => setViTriMoi(e.target.value)} onKeyDown={enterSang('vi-tri')} />
           </label>
         )}
       </fieldset>
 
       <label>
         Ngày nhận (dd/mm/yyyy)
-        <ONgay value={ngay} onDoi={setNgay} required />
+        <ONgay data-o="ngay" value={ngay} onDoi={setNgay} onKeyDown={enterSang('ngay')} required />
       </label>
-      <fieldset className="chon-khach">
+      <fieldset className="chon-khach" data-o="dich-vu">
         <legend>Dịch vụ</legend>
         <ChonDichVuNhan
           bangGia={props.bangGia}

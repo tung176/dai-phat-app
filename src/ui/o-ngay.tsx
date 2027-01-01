@@ -67,6 +67,9 @@ export function ONgay({ value, onDoi, ref, onFocus, onKeyDown, ...con }: Props) 
       }}
       onBlur={(e) => {
         dangBam.current = false
+        // Bấm chuột ra ngoài khi mới gõ một số thì vẫn thêm số 0.
+        const du = dienDu(dienDu(value, 0), 1)
+        if (du !== value) onDoi(du)
         con.onBlur?.(e)
       }}
       onChange={(e) => {
