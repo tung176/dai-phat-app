@@ -22,6 +22,7 @@ import { NutDong } from './co-ban.tsx'
 import { useDangGhi } from './dung-co-ban.ts'
 import { docNgay, hienNgay, homNayIso } from './dinh-dang.ts'
 import { sangDichVuNhan, type DongNhan } from './form-tien.ts'
+import { ONgay } from './o-ngay.tsx'
 
 const TOI_DA_HIEN = 8
 
@@ -313,7 +314,7 @@ export function FormNhanDo(props: {
 
       <label>
         Ngày nhận (dd/mm/yyyy)
-        <input value={ngay} onChange={(e) => setNgay(e.target.value)} inputMode="numeric" required />
+        <ONgay value={ngay} onDoi={setNgay} required />
       </label>
       <fieldset className="chon-khach">
         <legend>Dịch vụ</legend>

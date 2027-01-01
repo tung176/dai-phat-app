@@ -45,11 +45,12 @@ export function ManPhieu(props: {
   const boLoc = useBoLoc(phanTrang.veDau)
   const khungForm = useRef<HTMLDivElement>(null)
 
-  // Mở form thì đặt con trỏ vào ô đầu và cuộn lên để thấy form.
+  // Mở form thì đặt con trỏ vào ô đầu. Máy tính: form đứng yên bên phải, danh sách giữ chỗ đang xem.
+  // Điện thoại: form nằm đầu trang nên phải cuộn lên mới thấy.
   useEffect(() => {
     if (!moForm) return
-    khungForm.current?.querySelector('input')?.focus()
-    window.scrollTo(0, 0)
+    khungForm.current?.querySelector('input')?.focus({ preventScroll: true })
+    if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0)
   }, [moForm])
 
   const { tuKhoa, tuNgay, denNgay } = dieuKienTu(boLoc)
@@ -89,10 +90,7 @@ export function ManPhieu(props: {
         className="nut-noi"
         aria-label={moForm ? 'Đóng form nhận đồ' : 'Nhận đồ mới'}
         aria-expanded={moForm}
-        onClick={() => {
-          setMoForm(!moForm)
-          window.scrollTo(0, 0)
-        }}
+        onClick={() => setMoForm(!moForm)}
       >
         {moForm ? '×' : '+'}
       </button>

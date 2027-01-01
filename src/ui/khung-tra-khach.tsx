@@ -3,6 +3,7 @@ import { loiNgayTra, ngayHomTruoc } from '../core/ngay-tra.ts'
 import type { NgayIso, PhuongThuc } from '../core/types.ts'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { useDangGhi } from './dung-co-ban.ts'
+import { ONgay } from './o-ngay.tsx'
 import './khung-tra-khach.css'
 
 const CHO_BAM_MS = 400
@@ -73,13 +74,10 @@ export function KhungTraKhach(props: {
       <div className="khung-tra-ngay">
         <label>
           {iso === props.ngayNhan ? 'Ngày trả (đang là ngày nhận)' : 'Ngày trả (bắt buộc)'}
-          <input
+          <ONgay
             ref={o}
             value={chu}
-            placeholder="dd/mm/yyyy"
-            inputMode="numeric"
-            autoComplete="off"
-            onChange={(e) => setChu(e.target.value)}
+            onDoi={setChu}
             // Enter không được gửi khung chốt tiền bao ngoài.
             onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
           />

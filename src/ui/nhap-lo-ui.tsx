@@ -28,6 +28,7 @@ import { useAnhSo } from './dung-anh-so.ts'
 import { KhungAnhSo } from './khung-anh-so.tsx'
 import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { vietHoaDau } from '../core/khach.ts'
+import { ONgay } from './o-ngay.tsx'
 import './nhap-lo.css'
 
 const TEN_LOAI: Record<LoaiPhieuDuKien, string> = {
@@ -58,29 +59,32 @@ function O(props: {
   onDoi: (chuoi: string) => void
   inputMode?: 'numeric'
   rong?: boolean
+  /** Ô ngày dd/mm/yyyy: chọn theo từng cụm. */
+  ngay?: boolean
 }) {
   const [nhap, setNhap] = useState(props.gia)
   const [dangSua, setDangSua] = useState(false)
   const hienGia = dangSua ? nhap : props.gia
   const sai = dangSua && !props.doc(nhap)
+  const chung = {
+    value: hienGia,
+    inputMode: props.inputMode,
+    className: `${props.vang ? 'nl-vang' : ''} ${sai ? 'nl-sai' : ''}`,
+    'aria-invalid': sai,
+    onFocus: () => {
+      setNhap(props.gia)
+      setDangSua(true)
+    },
+    onBlur: () => setDangSua(false),
+  }
+  const doi = (v: string) => {
+    setNhap(v)
+    if (props.doc(v)) props.onDoi(v)
+  }
   return (
     <label className={props.rong ? 'nl-rong' : undefined}>
       <span className="nl-nhan">{props.nhan}</span>
-      <input
-        value={hienGia}
-        inputMode={props.inputMode}
-        className={`${props.vang ? 'nl-vang' : ''} ${sai ? 'nl-sai' : ''}`}
-        aria-invalid={sai}
-        onFocus={() => {
-          setNhap(props.gia)
-          setDangSua(true)
-        }}
-        onChange={(e) => {
-          setNhap(e.target.value)
-          if (props.doc(e.target.value)) props.onDoi(e.target.value)
-        }}
-        onBlur={() => setDangSua(false)}
-      />
+      {props.ngay ? <ONgay {...chung} onDoi={doi} /> : <input {...chung} onChange={(e) => doi(e.target.value)} />}
     </label>
   )
 }
@@ -125,8 +129,8 @@ function DongBang(props: {
           sua('tien', { tien: v.trim() === '' || !(so > 0) ? undefined : so })
         }}
       />
-      <O nhan="Ngày nhận (dd/mm/yyyy)" gia={chuoiNgay(d.ngayNhan)} vang={vang('ngayNhan')} inputMode="numeric" doc={(v) => v.trim() === '' || docNgay(v) !== undefined} onDoi={(v) => suaNgay('ngayNhan', v)} />
-      <O nhan="Ngày trả (dd/mm/yyyy)" gia={chuoiNgay(d.ngayTra)} vang={vang('ngayTra')} inputMode="numeric" doc={(v) => v.trim() === '' || docNgay(v) !== undefined} onDoi={(v) => suaNgay('ngayTra', v)} />
+      <O nhan="Ngày nhận (dd/mm/yyyy)" gia={chuoiNgay(d.ngayNhan)} vang={vang('ngayNhan')} ngay doc={(v) => v.trim() === '' || docNgay(v) !== undefined} onDoi={(v) => suaNgay('ngayNhan', v)} />
+      <O nhan="Ngày trả (dd/mm/yyyy)" gia={chuoiNgay(d.ngayTra)} vang={vang('ngayTra')} ngay doc={(v) => v.trim() === '' || docNgay(v) !== undefined} onDoi={(v) => suaNgay('ngayTra', v)} />
       <O nhan="Nhóm (ngoặc nhọn)" gia={d.nhom ?? ''} vang={false} doc={() => true} onDoi={(v) => sua(undefined, { nhom: v.trim() || undefined })} />
       <div className="nl-dau">
         <label className={vang('tienMat') ? 'nl-vang' : undefined}>

@@ -1,5 +1,6 @@
 import { docNgay } from './dinh-dang.ts'
 import type { BoLoc } from './dung-bo-loc.ts'
+import { ONgay } from './o-ngay.tsx'
 
 /** Thanh tìm dùng chung cho màn Phiếu và Đồ chưa lấy: từ khóa, khoảng ngày nhận, xóa lọc. */
 export function ThanhTim({ boLoc }: { boLoc: BoLoc }) {
@@ -14,11 +15,11 @@ export function ThanhTim({ boLoc }: { boLoc: BoLoc }) {
         </label>
         <label>
           Nhận từ ngày (dd/mm/yyyy)
-          <input value={tuNgay} onChange={(e) => boLoc.dat('tuNgay', e.target.value)} inputMode="numeric" />
+          <ONgay value={tuNgay} onDoi={(v) => boLoc.dat('tuNgay', v)} />
         </label>
         <label>
           Đến ngày (dd/mm/yyyy)
-          <input value={denNgay} onChange={(e) => boLoc.dat('denNgay', e.target.value)} inputMode="numeric" />
+          <ONgay value={denNgay} onDoi={(v) => boLoc.dat('denNgay', v)} />
         </label>
       </div>
       {(boLoc.tuKhoa !== '' || tuNgay !== '' || denNgay !== '') && (

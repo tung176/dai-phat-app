@@ -31,6 +31,22 @@
 .man-phieu .form-nhan-do { margin-bottom: 0; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
 .man-phieu .form-nhan-do .chon-khach { grid-column: auto; }
 .man-phieu .mds { margin-top: 0; }
+/* Máy tính: form nhận đồ nằm bên phải và đứng yên khi cuộn danh sách. */
+@media (min-width: 761px) {
+  .man-phieu > .khung-form { overflow-y: auto; overscroll-behavior: contain; z-index: 9; }
+  .man-phieu > .khung-form .form-nhan-do { grid-template-columns: minmax(0, 1fr); }
+  .man-phieu > .khung-form .tim-dv-ds { width: 100%; }
+}
+/* Cửa sổ hẹp: nổi đè lên danh sách. */
+@media (min-width: 761px) and (max-width: 1099.98px) {
+  .man-phieu > .khung-form { position: fixed; top: 8px; right: 8px; bottom: 8px; width: 340px; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+}
+/* Cửa sổ đủ rộng: danh sách thu hẹp lại, chừa một cột cho form. */
+@media (min-width: 1100px) {
+  .man-phieu:has(> .khung-form:not([hidden])) { grid-template-columns: minmax(0, 1fr) 340px; }
+  .man-phieu:has(> .khung-form:not([hidden])) > .mds { grid-column: 1; grid-row: 1; }
+  .man-phieu > .khung-form { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--cao-menu, 46px) + 8px); max-height: calc(100vh - var(--cao-menu, 46px) - 16px); }
+}
 .chon-khach { grid-column: 1 / -1; border: 1px solid #d5dbe1; border-radius: 6px; display: grid; gap: 8px; margin: 0; padding: 8px; min-width: 0; }
 .chon-khach legend { font-size: .9rem; padding: 0 4px; }
 .khach-da-chon { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }

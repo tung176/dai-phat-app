@@ -12,6 +12,7 @@ import { docNgay, hienNgay, hienTien, homNayIso } from './dinh-dang.ts'
 import { dongNhanTuMoTa, formTienTuPhieu, sangDichVuNhan, tinhFormTien, type DongNhan, type FormTien } from './form-tien.ts'
 import './sua-sai.css'
 import { KhungNoi } from './khung-noi.tsx'
+import { ONgay } from './o-ngay.tsx'
 
 function thongBaoLoi(e: unknown): string {
   return e instanceof LoiNghiepVu ? e.message : 'Có lỗi xảy ra, thử lại.'
@@ -308,13 +309,13 @@ export function BangSuaSai(props: {
           {(viecDangChon === 'sua' || viecDangChon === 'lui-ngay' || viecDangChon === 'thay-the') && (
             <label>
               Ngày nhận (dd/mm/yyyy){viecDangChon === 'lui-ngay' ? ' - phải về trước ngày hiện tại' : ''}
-              <input value={ngayNhan} onChange={(e) => setNgayNhan(e.target.value)} inputMode="numeric" />
+              <ONgay value={ngayNhan} onDoi={setNgayNhan} />
             </label>
           )}
           {hienNgayTra && (
             <label>
               Ngày trả (dd/mm/yyyy)
-              <input value={ngayTra} onChange={(e) => setNgayTra(e.target.value)} inputMode="numeric" />
+              <ONgay value={ngayTra} onDoi={setNgayTra} />
             </label>
           )}
           {viecDangChon === 'thay-the' && (
